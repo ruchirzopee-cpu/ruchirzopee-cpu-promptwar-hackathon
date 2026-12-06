@@ -5,14 +5,36 @@ import type {
   StructuredAIResponse,
 } from '../types/scheme';
 
+const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL || '')
+  .trim()
+  .replace(/\/+$/, '');
+
+function buildApiUrl(path: string): string {
+  return API_BASE_URL ? `${API_BASE_URL}${path}` : path;
+}
+
 async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(url, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options?.headers || {}),
-    },
-    ...options,
-  });
+  let response: Response;
+  try {
+    response = await fetch(buildApiUrl(url), {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(options?.headers || {}),
+      },
+      ...options,
+    });
+  } catch {
+    throw new Error(
+      'Unable to connect to the SchemeSaathi backend API. Ensure the backend server is running.'
+    );
+  }
+
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new Error(
+      `Backend API returned an unexpected response (${response.status}). Please ensure the Express server is running on port 3000.`
+    );
+  }
 
   const payload = (await response.json().catch(() => ({}))) as { error?: string } & T;
   if (!response.ok) {

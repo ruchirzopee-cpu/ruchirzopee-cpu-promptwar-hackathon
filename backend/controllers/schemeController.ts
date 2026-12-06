@@ -46,13 +46,20 @@ export async function handleListSchemes(req: Request, res: Response) {
     const rawPage = Number(req.query.page);
     const rawLimit = Number(req.query.limit);
     const hasPagination =
-      Number.isFinite(rawPage) && rawPage >= 1 && Number.isFinite(rawLimit) && rawLimit >= 1;
+      (Number.isFinite(rawPage) && rawPage >= 1) ||
+      (Number.isFinite(rawLimit) && rawLimit >= 1);
 
     res.setHeader('Cache-Control', 'public, max-age=60');
 
     if (hasPagination) {
-      const limit = Math.min(Math.floor(rawLimit), 50);
-      const page = Math.min(Math.floor(rawPage), 1000);
+      const limit =
+        Number.isFinite(rawLimit) && rawLimit >= 1
+          ? Math.min(Math.floor(rawLimit), 50)
+          : 12;
+      const page =
+        Number.isFinite(rawPage) && rawPage >= 1
+          ? Math.min(Math.floor(rawPage), 1000)
+          : 1;
       const total = allFiltered.length;
       const totalPages = Math.max(1, Math.ceil(total / limit));
       const start = (page - 1) * limit;

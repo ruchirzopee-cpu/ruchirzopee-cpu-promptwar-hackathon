@@ -30,38 +30,67 @@ export const SUPPORTED_LANGUAGES = [
 ] as const;
 
 export function createCorsMiddleware() {
-  return cors({
-    origin(origin, callback) {
-      // Allow same-origin / server-side requests without Origin header
-      if (!origin) {
-        return callback(null, true);
+  return cors((req, callback) => {
+    const rawOrigin = req.headers.origin;
+    const origin = Array.isArray(rawOrigin) ? rawOrigin[0] : rawOrigin;
+    // Allow same-origin / server-side requests without Origin header
+    if (!origin) {
+      return callback(null, {
+        origin: true,
+        methods: ['GET', 'POST', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'X-Requested-With'],
+        maxAge: 600,
+      });
+    }
+
+    const rawForwardedHost = req.headers['x-forwarded-host'] || req.headers.host || '';
+    const forwardedHost = (Array.isArray(rawForwardedHost) ? rawForwardedHost[0] : rawForwardedHost)
+      .split(',')[0]
+      .trim();
+    const rawForwardedProto = req.headers['x-forwarded-proto'] || 'https';
+    const forwardedProto = (
+      Array.isArray(rawForwardedProto) ? rawForwardedProto[0] : rawForwardedProto
+    )
+      .split(',')[0]
+      .trim();
+
+    const sameOriginCandidates = new Set<string>();
+    if (forwardedHost) {
+      sameOriginCandidates.add(`${forwardedProto}://${forwardedHost}`);
+      sameOriginCandidates.add(`https://${forwardedHost}`);
+      sameOriginCandidates.add(`http://${forwardedHost}`);
+    }
+
+    const allowedDefaults = [
+      'http://localhost:3000',
+      'http://127.0.0.1:3000',
+      'http://localhost:5173',
+      'http://127.0.0.1:5173',
+    ];
+    if (env.appUrl) {
+      try {
+        allowedDefaults.push(new URL(env.appUrl).origin);
+      } catch {
+        // ignore malformed env URL
       }
-      const allowedDefaults = [
-        'http://localhost:3000',
-        'http://127.0.0.1:3000',
-        'http://localhost:5173',
-      ];
-      if (env.appUrl) {
-        try {
-          allowedDefaults.push(new URL(env.appUrl).origin);
-        } catch {
-          // ignore malformed env URL
-        }
-      }
-      const allAllowed = new Set([...allowedDefaults, ...env.allowedOrigins]);
-      // Allow AI Studio preview origins (*.run.app) only outside production, and explicitly configured origins
-      if (
-        allAllowed.has(origin) ||
-        (env.nodeEnv !== 'production' &&
-          /^https:\/\/[a-zA-Z0-9-]+\.[a-zA-Z0-9.-]*run\.app$/.test(origin))
-      ) {
-        return callback(null, true);
-      }
-      return callback(new Error('Origin not allowed by CORS policy'));
-    },
-    methods: ['GET', 'POST', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'X-Requested-With'],
-    maxAge: 600,
+    }
+    const allAllowed = new Set([...allowedDefaults, ...env.allowedOrigins]);
+
+    if (
+      sameOriginCandidates.has(origin) ||
+      allAllowed.has(origin) ||
+      (env.nodeEnv !== 'production' &&
+        /^https:\/\/[a-zA-Z0-9-]+\.[a-zA-Z0-9.-]*run\.app$/.test(origin))
+    ) {
+      return callback(null, {
+        origin: true,
+        methods: ['GET', 'POST', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'X-Requested-With'],
+        maxAge: 600,
+      });
+    }
+
+    return callback(new Error('Origin not allowed by CORS policy'));
   });
 }
 
