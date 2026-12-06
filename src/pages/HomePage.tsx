@@ -1,16 +1,23 @@
 import {
+  Accessibility,
   ArrowRight,
   BookOpen,
   Briefcase,
   Building2,
+  Bus,
   CheckCircle2,
   FileText,
+  Handshake,
+  HeartHandshake,
   HeartPulse,
   Home,
+  Landmark,
   MessageSquare,
   Search,
   ShieldCheck,
   Sprout,
+  Trees,
+  Trophy,
   Users,
 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -19,21 +26,28 @@ import SafeExternalLink from '../components/SafeExternalLink';
 import SchemeCard from '../components/SchemeCard';
 import StructuredAiPanel from '../components/StructuredAiPanel';
 import { useLanguage } from '../hooks/useLanguage';
-import { askAssistant, fetchSchemes } from '../services/api';
+import { askAssistant, fetchSchemeStats, fetchSchemes } from '../services/api';
 import type { SchemeCategory, SchemeRecord, StructuredAIResponse } from '../types/scheme';
 
 const CATEGORY_ICONS: Array<{
   category: SchemeCategory;
   Icon: typeof BookOpen;
 }> = [
-  { category: 'Education', Icon: BookOpen },
-  { category: 'Agriculture', Icon: Sprout },
-  { category: 'Healthcare', Icon: HeartPulse },
-  { category: 'Women Empowerment', Icon: Users },
-  { category: 'Employment', Icon: Briefcase },
-  { category: 'Housing', Icon: Home },
-  { category: 'Business', Icon: Building2 },
-  { category: 'Social Welfare', Icon: ShieldCheck },
+  { category: 'Education and scholarships', Icon: BookOpen },
+  { category: 'Agriculture and farmers', Icon: Sprout },
+  { category: 'Women and child development', Icon: Users },
+  { category: 'Health and wellness', Icon: HeartPulse },
+  { category: 'Housing and shelter', Icon: Home },
+  { category: 'Employment and skill development', Icon: Briefcase },
+  { category: 'Business and entrepreneurship', Icon: Building2 },
+  { category: 'Banking, financial services and insurance', Icon: Landmark },
+  { category: 'Social welfare and empowerment', Icon: ShieldCheck },
+  { category: 'SC/ST/OBC and minority welfare', Icon: Handshake },
+  { category: 'Disability assistance', Icon: Accessibility },
+  { category: 'Senior citizen welfare', Icon: HeartHandshake },
+  { category: 'Rural development', Icon: Trees },
+  { category: 'Sports and culture', Icon: Trophy },
+  { category: 'Transport and infrastructure', Icon: Bus },
 ];
 
 export default function HomePage() {
@@ -41,6 +55,8 @@ export default function HomePage() {
   const { language, ui } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
   const [featuredSchemes, setFeaturedSchemes] = useState<SchemeRecord[]>([]);
+  const [totalDirectoryCount, setTotalDirectoryCount] = useState<number>(0);
+  const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>({});
   const [loadingSchemes, setLoadingSchemes] = useState(true);
   const [heroImgError, setHeroImgError] = useState(false);
 
@@ -51,10 +67,17 @@ export default function HomePage() {
 
   useEffect(() => {
     let mounted = true;
-    fetchSchemes()
-      .then((list) => {
+    Promise.all([
+      fetchSchemes({ limit: 3, sort: 'name-asc' }),
+      fetchSchemeStats().catch(() => null),
+    ])
+      .then(([list, stats]) => {
         if (mounted) {
           setFeaturedSchemes(list.slice(0, 3));
+          if (stats) {
+            setTotalDirectoryCount(stats.totalSchemes);
+            setCategoryCounts(stats.categoryCounts || {});
+          }
           setLoadingSchemes(false);
         }
       })
@@ -100,8 +123,9 @@ export default function HomePage() {
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12 lg:py-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
             <div className="lg:col-span-6 flex flex-col justify-center">
-              <p className="text-xs font-semibold text-[#12736B] tracking-wide mb-3">
+              <p className="text-xs font-semibold text-[#12736B] tracking-wide mb-3 tabular-nums">
                 {ui.home.kicker}
+                {totalDirectoryCount > 0 ? ` · ${totalDirectoryCount} Verified Schemes` : ''}
               </p>
 
               <h1 className="text-[clamp(2.25rem,4vw,3.4rem)] font-bold text-[#0C1B29] leading-[1.12] tracking-tight mb-4">
@@ -181,7 +205,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Popular Scheme Categories */}
+      {/* Popular Scheme Categories (All 15 Categories with Live Scheme Counts) */}
       <section className="max-w-[1200px] mx-auto px-4 sm:px-6 py-14">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
@@ -200,24 +224,36 @@ export default function HomePage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {CATEGORY_ICONS.map(({ category, Icon }) => (
-            <Link
-              key={category}
-              to={`/schemes?category=${encodeURIComponent(category)}`}
-              className="group bg-white rounded-xl border border-[#142B3B]/12 p-5 transition-all duration-150 hover:border-[#168C83] hover:shadow-[0_4px_14px_rgba(12,27,41,0.06)]"
-            >
-              <div className="w-10 h-10 rounded-lg bg-[#D9F0EB] text-[#0C1B29] flex items-center justify-center mb-4 group-hover:bg-[#12736B] group-hover:text-white transition-colors duration-150">
-                <Icon className="w-5 h-5" aria-hidden="true" />
-              </div>
-              <h3 className="text-base font-semibold text-[#0C1B29]">
-                {ui.categories[category]}
-              </h3>
-              <p className="text-xs text-[#273642]/80 mt-1">
-                {ui.categorySubtitles[category]}
-              </p>
-            </Link>
-          ))}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+          {CATEGORY_ICONS.map(({ category, Icon }) => {
+            const count = categoryCounts[category];
+            return (
+              <Link
+                key={category}
+                to={`/schemes?category=${encodeURIComponent(category)}`}
+                className="group bg-white rounded-xl border border-[#142B3B]/12 p-4 transition-all duration-150 hover:border-[#168C83] hover:shadow-[0_4px_14px_rgba(12,27,41,0.06)] flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <div className="w-9 h-9 rounded-lg bg-[#D9F0EB] text-[#0C1B29] flex items-center justify-center group-hover:bg-[#12736B] group-hover:text-white transition-colors duration-150">
+                      <Icon className="w-4.5 h-4.5" aria-hidden="true" />
+                    </div>
+                    {typeof count === 'number' && (
+                      <span className="text-xs font-semibold text-[#12736B] tabular-nums">
+                        {count}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="text-sm font-semibold text-[#0C1B29] leading-snug">
+                    {ui.categories[category]}
+                  </h3>
+                  <p className="text-xs text-[#273642]/80 mt-1 leading-relaxed">
+                    {ui.categorySubtitles[category]}
+                  </p>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
@@ -235,7 +271,7 @@ export default function HomePage() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <Link
-              to="/schemes?category=Education"
+              to={`/schemes?category=${encodeURIComponent('Education and scholarships')}`}
               className="group rounded-xl overflow-hidden border border-[#142B3B]/12 bg-[#F7F5EF] flex flex-col"
             >
               <div className="aspect-[4/3] overflow-hidden bg-[#142B3B]">
@@ -260,7 +296,7 @@ export default function HomePage() {
             </Link>
 
             <Link
-              to="/schemes?category=Agriculture"
+              to={`/schemes?category=${encodeURIComponent('Agriculture and farmers')}`}
               className="group rounded-xl overflow-hidden border border-[#142B3B]/12 bg-[#F7F5EF] flex flex-col"
             >
               <div className="aspect-[4/3] overflow-hidden bg-[#142B3B]">
@@ -285,7 +321,7 @@ export default function HomePage() {
             </Link>
 
             <Link
-              to="/schemes?category=Women%20Empowerment"
+              to={`/schemes?category=${encodeURIComponent('Women and child development')}`}
               className="group rounded-xl overflow-hidden border border-[#142B3B]/12 bg-[#F7F5EF] flex flex-col"
             >
               <div className="aspect-[4/3] overflow-hidden bg-[#142B3B]">

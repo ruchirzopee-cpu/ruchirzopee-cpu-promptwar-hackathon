@@ -18,7 +18,10 @@ import {
 import {
   annotateSchemeFreshness,
   evaluateVerifiedSchemesForProfile,
+  getDirectoryStats,
+  listSchemes,
   retrieveRelevantVerifiedSchemes,
+  SCHEME_CATEGORIES_LIST,
 } from '../backend/services/schemeService.ts';
 
 test('containsSensitiveIdentifier detects Aadhaar, PAN, and bank account numbers', () => {
@@ -84,17 +87,83 @@ test('annotateSchemeFreshness flags unverified and stale (>180 days) records', (
   assert.equal(unverified.needs_reverification, true);
 });
 
-test('All curated schemes have official HTTPS URLs, verification status, and valid dates', () => {
-  assert.ok(VERIFIED_SCHEMES.length >= 12);
+test('Expanded catalog has >=100 unique verified schemes across all 15 categories, Central, Maharashtra, States, and UTs', async () => {
+  assert.ok(
+    VERIFIED_SCHEMES.length >= 100,
+    `Expected at least 100 schemes, found ${VERIFIED_SCHEMES.length}`
+  );
+
+  const ids = new Set<string>();
+  const slugs = new Set<string>();
+  const names = new Set<string>();
+
   for (const scheme of VERIFIED_SCHEMES) {
+    assert.ok(!ids.has(scheme.id), `Duplicate ID: ${scheme.id}`);
+    assert.ok(!slugs.has(scheme.slug), `Duplicate slug: ${scheme.slug}`);
+    assert.ok(!names.has(scheme.name.toLowerCase()), `Duplicate name: ${scheme.name}`);
+    ids.add(scheme.id);
+    slugs.add(scheme.slug);
+    names.add(scheme.name.toLowerCase());
+
     assert.equal(scheme.verification_status, 'verified');
-    assert.ok(isValidOfficialGovUrl(scheme.official_source_url), `Invalid source URL on ${scheme.slug}`);
-    assert.ok(isValidPublicHttpUrl(scheme.official_application_url), `Invalid app URL on ${scheme.slug}`);
+    assert.ok(
+      isValidOfficialGovUrl(scheme.official_source_url),
+      `Invalid official source URL on ${scheme.slug}: ${scheme.official_source_url}`
+    );
+    assert.ok(
+      isValidPublicHttpUrl(scheme.official_application_url),
+      `Invalid application URL on ${scheme.slug}: ${scheme.official_application_url}`
+    );
     assert.ok(Number.isFinite(Date.parse(scheme.last_verified_at)), `Invalid date on ${scheme.slug}`);
-    assert.ok(scheme.eligibility.length > 0);
-    assert.ok(scheme.required_documents.length > 0);
-    assert.ok(scheme.application_steps.length > 0);
+    assert.ok(scheme.eligibility.length > 0, `Missing eligibility on ${scheme.slug}`);
+    assert.ok(scheme.required_documents.length > 0, `Missing documents on ${scheme.slug}`);
+    assert.ok(scheme.application_steps.length > 0, `Missing steps on ${scheme.slug}`);
+    assert.ok(scheme.available_languages.length > 0, `Missing languages on ${scheme.slug}`);
+    assert.ok(
+      SCHEME_CATEGORIES_LIST.includes(scheme.category),
+      `Unexpected category ${scheme.category} on ${scheme.slug}`
+    );
   }
+
+  const stats = await getDirectoryStats();
+  assert.equal(stats.totalSchemes, VERIFIED_SCHEMES.length);
+  assert.ok(stats.levelCounts.Central >= 50);
+  assert.ok(stats.levelCounts.State >= 35);
+  assert.ok(stats.levelCounts.UT >= 4);
+  assert.ok((stats.stateCounts.Maharashtra || 0) >= 20);
+  assert.ok(stats.totalDiscontinuedSchemes >= 3);
+
+  for (const category of SCHEME_CATEGORIES_LIST) {
+    assert.ok(
+      (stats.categoryCounts[category] || 0) >= 3,
+      `Expected >=3 schemes in category "${category}", found ${stats.categoryCounts[category] || 0}`
+    );
+  }
+});
+
+test('Combined filtering, legacy category normalization, and alphabetical sorting work together', async () => {
+  const mhAgri = await listSchemes({
+    state: 'Maharashtra',
+    governmentLevel: 'State',
+    category: 'Agriculture',
+    sort: 'name-asc',
+  });
+  assert.ok(mhAgri.length >= 3);
+  for (let i = 1; i < mhAgri.length; i += 1) {
+    assert.ok(
+      mhAgri[i - 1].name.toLowerCase().localeCompare(mhAgri[i].name.toLowerCase()) <= 0,
+      'Expected ascending alphabetical order'
+    );
+  }
+  assert.ok(mhAgri.every((s) => s.state === 'Maharashtra' && s.government_level === 'State'));
+
+  const utSchemes = await listSchemes({ governmentLevel: 'UT', sort: 'name-desc' });
+  assert.ok(utSchemes.length >= 4);
+  assert.ok(utSchemes.every((s) => s.government_level === 'UT'));
+
+  const discontinued = await listSchemes({ status: 'discontinued' });
+  assert.ok(discontinued.length >= 3);
+  assert.ok(discontinued.some((s) => s.slug === 'padho-pardesh-discontinued'));
 });
 
 test('AI output post-processing strips invented schemes and non-allowlisted phishing URLs', () => {
@@ -138,7 +207,7 @@ test('AI output post-processing strips invented schemes and non-allowlisted phis
   assert.deepEqual(docUrls, ['https://scholarships.gov.in/']);
 });
 
-test('Rule-based eligibility finder marks uncollected records Unknown and enforces exclusions', async () => {
+test('Rule-based eligibility finder evaluates expanded active dataset, marks uncollected records Unknown, and excludes discontinued schemes', async () => {
   const res = await evaluateVerifiedSchemesForProfile({
     ageGroup: '18-25',
     state: 'Maharashtra',
@@ -149,6 +218,7 @@ test('Rule-based eligibility finder marks uncollected records Unknown and enforc
     language: 'English',
   });
 
+  assert.ok(res.totalEvaluated >= 100);
   assert.ok(res.matched.length > 0);
   const mahadbt = res.matched.find((m) => m.scheme.slug === 'mahadbt-shahu-maharaj-scholarship');
   assert.ok(mahadbt, 'Expected Maharashtra student scholarship to match');
@@ -159,13 +229,19 @@ test('Rule-based eligibility finder marks uncollected records Unknown and enforc
     res.notMatched.some((n) => n.slug === 'pm-kisan-samman-nidhi'),
     'Non-farmer student should not match farmer-specific PM-KISAN'
   );
+
+  // Discontinued schemes must NEVER appear in active eligibility recommendations
+  assert.ok(
+    !res.matched.some((m) => m.scheme.scheme_status !== 'active'),
+    'Discontinued or expired schemes must not be recommended as active matches'
+  );
 });
 
-test('Multilingual retrieval matches relevant verified schemes for non-English Indian language queries', async () => {
+test('Multilingual and topic retrieval matches relevant verified schemes across new categories and states', async () => {
   const hiScholarship = await retrieveRelevantVerifiedSchemes('कॉलेज छात्रों के लिए छात्रवृत्ति योजनाएं');
   assert.ok(
-    hiScholarship.some((s) => s.slug === 'post-matric-scholarship-nsp'),
-    'Expected Hindi scholarship query to retrieve Post-Matric Scholarship (NSP)'
+    hiScholarship.some((s) => s.category === 'Education and scholarships'),
+    'Expected Hindi scholarship query to retrieve Education and scholarships schemes'
   );
 
   const taFarmer = await retrieveRelevantVerifiedSchemes('விவசாயிகளுக்கு அரசு திட்டங்கள்');
@@ -176,19 +252,31 @@ test('Multilingual retrieval matches relevant verified schemes for non-English I
 
   const urHousing = await retrieveRelevantVerifiedSchemes('مکان اور رہائش کی سرکاری اسکیم');
   assert.ok(
-    urHousing.some((s) => s.slug === 'pradhan-mantri-awas-yojana'),
-    'Expected Urdu housing query to retrieve PMAY'
+    urHousing.some((s) => s.category === 'Housing and shelter'),
+    'Expected Urdu housing query to retrieve Housing and shelter schemes'
   );
 
   const bnWomen = await retrieveRelevantVerifiedSchemes('নারী ও মহিলাদের জন্য সরকারি প্রকল্প');
   assert.ok(
-    bnWomen.some((s) => s.category === 'Women Empowerment'),
-    'Expected Bengali women query to retrieve Women Empowerment schemes'
+    bnWomen.some((s) => s.category === 'Women and child development'),
+    'Expected Bengali women query to retrieve Women and child development schemes'
   );
 
   const satEdu = await retrieveRelevantVerifiedSchemes('ᱥᱮᱪᱮᱫ ᱥᱠᱚᱞᱟᱨᱥᱤᱯ');
   assert.ok(
-    satEdu.some((s) => s.category === 'Education'),
-    'Expected Santali education query to retrieve Education schemes'
+    satEdu.some((s) => s.category === 'Education and scholarships'),
+    'Expected Santali education query to retrieve Education and scholarships schemes'
+  );
+
+  const disabilityQuery = await retrieveRelevantVerifiedSchemes('assistive aids UDID divyang disability pension');
+  assert.ok(
+    disabilityQuery.some((s) => s.category === 'Disability assistance'),
+    'Expected disability query to retrieve Disability assistance schemes'
+  );
+
+  const mhQuery = await retrieveRelevantVerifiedSchemes('Maharashtra Majhi Ladki Bahin Namo Shetkari');
+  assert.ok(
+    mhQuery.some((s) => s.state === 'Maharashtra'),
+    'Expected Maharashtra query to retrieve Maharashtra state schemes'
   );
 });

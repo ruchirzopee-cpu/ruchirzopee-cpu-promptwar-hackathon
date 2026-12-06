@@ -1,4 +1,4 @@
-import { CheckCircle2, RotateCcw, Search, X } from 'lucide-react';
+import { ArrowUpDown, CheckCircle2, RotateCcw, Search, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import SchemeCard from '../components/SchemeCard';
@@ -8,16 +8,20 @@ import type { SchemeRecord } from '../types/scheme';
 import {
   INDIAN_STATES_AND_UTS,
   SCHEME_CATEGORIES,
+  SORT_OPTIONS,
   TARGET_AUDIENCE_FILTERS,
+  normalizeCategoryParam,
 } from '../utils/constants';
 
-const PAGE_SIZE = 6;
+const PAGE_SIZE = 12;
 
 export default function ExploreSchemesPage() {
   const { ui } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState(searchParams.get('search') || '');
-  const [category, setCategory] = useState(searchParams.get('category') || 'All');
+  const [category, setCategory] = useState(() =>
+    normalizeCategoryParam(searchParams.get('category'))
+  );
   const [governmentLevel, setGovernmentLevel] = useState(
     searchParams.get('level') || 'All'
   );
@@ -25,10 +29,15 @@ export default function ExploreSchemesPage() {
     searchParams.get('audience') || 'All'
   );
   const [stateFilter, setStateFilter] = useState(searchParams.get('state') || 'All');
+  const [statusFilter, setStatusFilter] = useState(searchParams.get('status') || 'All');
+  const [sort, setSort] = useState(searchParams.get('sort') || 'name-asc');
 
   const [page, setPage] = useState(1);
   const [schemes, setSchemes] = useState<SchemeRecord[]>([]);
   const [total, setTotal] = useState(0);
+  const [totalDirectorySchemes, setTotalDirectorySchemes] = useState(0);
+  const [totalActiveSchemes, setTotalActiveSchemes] = useState(0);
+  const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>({});
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -36,16 +45,21 @@ export default function ExploreSchemesPage() {
   const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
-    const paramCat = searchParams.get('category');
+    const rawCat = searchParams.get('category');
+    const paramCat = rawCat ? normalizeCategoryParam(rawCat) : null;
     const paramSearch = searchParams.get('search');
+    const paramState = searchParams.get('state');
+    const paramLevel = searchParams.get('level');
     if (paramCat && paramCat !== category) setCategory(paramCat);
     if (paramSearch !== null && paramSearch !== search) setSearch(paramSearch);
+    if (paramState && paramState !== stateFilter) setStateFilter(paramState);
+    if (paramLevel && paramLevel !== governmentLevel) setGovernmentLevel(paramLevel);
   }, [searchParams]);
 
-  // Reset to page 1 when filters change
+  // Reset to page 1 when filters or sort change
   useEffect(() => {
     setPage(1);
-  }, [search, category, governmentLevel, targetAudience, stateFilter]);
+  }, [search, category, governmentLevel, targetAudience, stateFilter, statusFilter, sort]);
 
   useEffect(() => {
     let active = true;
@@ -64,6 +78,8 @@ export default function ExploreSchemesPage() {
         governmentLevel,
         targetAudience,
         state: stateFilter,
+        status: statusFilter,
+        sort,
         page,
         limit: PAGE_SIZE,
       })
@@ -71,6 +87,15 @@ export default function ExploreSchemesPage() {
           if (!active) return;
           setSchemes((prev) => (isInitialPage ? res.schemes : [...prev, ...res.schemes]));
           setTotal(res.total);
+          if (typeof res.totalDirectorySchemes === 'number') {
+            setTotalDirectorySchemes(res.totalDirectorySchemes);
+          }
+          if (typeof res.totalActiveSchemes === 'number') {
+            setTotalActiveSchemes(res.totalActiveSchemes);
+          }
+          if (res.categoryCounts) {
+            setCategoryCounts(res.categoryCounts);
+          }
           setHasMore(res.hasMore);
           setLoading(false);
           setLoadingMore(false);
@@ -81,13 +106,23 @@ export default function ExploreSchemesPage() {
           setLoading(false);
           setLoadingMore(false);
         });
-    }, isInitialPage ? 150 : 0);
+    }, isInitialPage ? 120 : 0);
 
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [search, category, governmentLevel, targetAudience, stateFilter, page, reloadTick]);
+  }, [
+    search,
+    category,
+    governmentLevel,
+    targetAudience,
+    stateFilter,
+    statusFilter,
+    sort,
+    page,
+    reloadTick,
+  ]);
 
   function handleCategorySelect(nextCat: string) {
     setCategory(nextCat);
@@ -103,6 +138,8 @@ export default function ExploreSchemesPage() {
     setGovernmentLevel('All');
     setTargetAudience('All');
     setStateFilter('All');
+    setStatusFilter('All');
+    setSort('name-asc');
     setPage(1);
     setSearchParams({}, { replace: true });
   }
@@ -112,18 +149,35 @@ export default function ExploreSchemesPage() {
       category !== 'All' ||
       governmentLevel !== 'All' ||
       targetAudience !== 'All' ||
-      stateFilter !== 'All'
+      stateFilter !== 'All' ||
+      statusFilter !== 'All'
   );
 
   return (
     <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10">
-      <div className="mb-6">
-        <h1 className="text-3xl sm:text-4xl font-bold text-[#0C1B29] tracking-tight">
-          {ui.explore.title}
-        </h1>
-        <p className="text-sm sm:text-base text-[#273642] mt-2 max-w-2xl">
-          {ui.explore.subtitle}
-        </p>
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+        <div>
+          <h1 className="text-3xl sm:text-4xl font-bold text-[#0C1B29] tracking-tight">
+            {ui.explore.title}
+          </h1>
+          <p className="text-sm sm:text-base text-[#273642] mt-2 max-w-2xl">
+            {ui.explore.subtitle}
+          </p>
+        </div>
+
+        {totalDirectorySchemes > 0 && (
+          <div className="bg-white rounded-xl border border-[#142B3B]/12 px-4 py-3 shrink-0 tabular-nums">
+            <p className="text-xs font-medium text-[#273642]/75">
+              {ui.explore.totalAvailableLabel}
+            </p>
+            <p className="text-xl font-bold text-[#0C1B29]">
+              {totalDirectorySchemes}{' '}
+              <span className="text-xs font-medium text-[#12736B]">
+                ({totalActiveSchemes} {ui.common.statusActive})
+              </span>
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Verification & Source Clarity Banner */}
@@ -163,8 +217,8 @@ export default function ExploreSchemesPage() {
             )}
           </div>
 
-          {/* Government Level */}
-          <div className="md:col-span-3">
+          {/* Government Level (Central / State / UT) */}
+          <div className="md:col-span-2">
             <select
               aria-label={ui.explore.levelAriaLabel}
               value={governmentLevel}
@@ -174,22 +228,7 @@ export default function ExploreSchemesPage() {
               <option value="All">{ui.explore.allLevels}</option>
               <option value="Central">{ui.common.centralGovernment}</option>
               <option value="State">{ui.common.stateGovernment}</option>
-            </select>
-          </div>
-
-          {/* Target Audience */}
-          <div className="md:col-span-3">
-            <select
-              aria-label={ui.explore.audienceAriaLabel}
-              value={targetAudience}
-              onChange={(e) => setTargetAudience(e.target.value)}
-              className="w-full h-11 px-3 rounded-lg bg-[#F7F5EF] border border-[#142B3B]/15 text-sm text-[#0C1B29] focus:bg-white focus:border-[#168C83] focus:outline-none"
-            >
-              {TARGET_AUDIENCE_FILTERS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {ui.audiences[opt.value as keyof typeof ui.audiences] || opt.label}
-                </option>
-              ))}
+              <option value="UT">{ui.common.utGovernment}</option>
             </select>
           </div>
 
@@ -209,27 +248,92 @@ export default function ExploreSchemesPage() {
               ))}
             </select>
           </div>
+
+          {/* Target Beneficiary */}
+          <div className="md:col-span-2">
+            <select
+              aria-label={ui.explore.audienceAriaLabel}
+              value={targetAudience}
+              onChange={(e) => setTargetAudience(e.target.value)}
+              className="w-full h-11 px-3 rounded-lg bg-[#F7F5EF] border border-[#142B3B]/15 text-sm text-[#0C1B29] focus:bg-white focus:border-[#168C83] focus:outline-none"
+            >
+              {TARGET_AUDIENCE_FILTERS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {ui.audiences[opt.value as keyof typeof ui.audiences] || opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Sort */}
+          <div className="md:col-span-2 relative">
+            <ArrowUpDown
+              className="w-3.5 h-3.5 text-[#273642]/55 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <select
+              aria-label={ui.explore.sortAriaLabel}
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              className="w-full h-11 ps-8 pe-3 rounded-lg bg-[#F7F5EF] border border-[#142B3B]/15 text-sm text-[#0C1B29] focus:bg-white focus:border-[#168C83] focus:outline-none"
+            >
+              {SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {ui.explore[opt.key]}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
-        {/* Category Segmented Tabs */}
+        {/* Category Segmented Tabs with Live Scheme Counts */}
         <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-[#142B3B]/10">
           {(['All', ...SCHEME_CATEGORIES] as const).map((cat) => {
             const active = category === cat;
+            const catCount = categoryCounts[cat];
             return (
               <button
                 key={cat}
                 type="button"
                 onClick={() => handleCategorySelect(cat)}
-                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer tabular-nums ${
                   active
                     ? 'bg-[#142B3B] text-white'
                     : 'bg-[#F7F5EF] text-[#273642] hover:bg-[#D9F0EB]/60 hover:text-[#0C1B29]'
                 }`}
               >
                 {ui.categories[cat]}
+                {typeof catCount === 'number' ? ` (${catCount})` : ''}
               </button>
             );
           })}
+        </div>
+
+        {/* Status quick filter */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#142B3B]/8 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[#273642]/75 font-medium">{ui.explore.statusFilterLabel}</span>
+            {(
+              [
+                { value: 'All', label: ui.explore.statusAll },
+                { value: 'active', label: ui.explore.statusActiveOnly },
+                { value: 'discontinued', label: ui.explore.statusInactiveOnly },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setStatusFilter(opt.value)}
+                className={`px-2.5 py-1 rounded text-xs font-medium cursor-pointer transition-colors ${
+                  statusFilter === opt.value
+                    ? 'bg-[#12736B] text-white'
+                    : 'bg-[#F7F5EF] text-[#273642] hover:bg-[#D9F0EB]/60'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

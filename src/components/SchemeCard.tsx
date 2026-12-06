@@ -12,8 +12,25 @@ export default function SchemeCard({ scheme }: SchemeCardProps) {
   const { ui } = useLanguage();
   const isVerified = scheme.verification_status === 'verified';
   const needsReverification = Boolean(scheme.needs_reverification);
+  const schemeStatus = scheme.scheme_status || 'active';
+  const isInactive = schemeStatus !== 'active';
+
   const categoryLabel =
     ui.categories[scheme.category as keyof typeof ui.categories] || scheme.category;
+
+  const levelLabel =
+    scheme.government_level === 'Central'
+      ? ui.common.centralGovernment
+      : scheme.government_level === 'UT'
+      ? `${ui.common.utGovernment} (${scheme.state})`
+      : `${ui.common.stateGovernment} (${scheme.state})`;
+
+  const inactiveLabel =
+    schemeStatus === 'discontinued'
+      ? ui.common.statusDiscontinued
+      : schemeStatus === 'expired'
+      ? ui.common.statusExpired
+      : ui.common.statusClosed;
 
   return (
     <article className="bg-white rounded-xl border border-[#142B3B]/12 p-6 flex flex-col justify-between transition-all duration-150 hover:border-[#168C83]/60 hover:shadow-[0_4px_16px_rgba(12,27,41,0.06)]">
@@ -22,11 +39,7 @@ export default function SchemeCard({ scheme }: SchemeCardProps) {
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#273642]/75 mb-3">
           <span className="font-semibold text-[#12736B]">{categoryLabel}</span>
           <span aria-hidden="true">·</span>
-          <span>
-            {scheme.government_level === 'Central'
-              ? ui.common.centralGovernment
-              : `${ui.common.stateGovernment} (${scheme.state})`}
-          </span>
+          <span>{levelLabel}</span>
           <span aria-hidden="true">·</span>
           <span className="inline-flex items-center gap-1 tabular-nums">
             {isVerified && !needsReverification ? (
@@ -51,6 +64,13 @@ export default function SchemeCard({ scheme }: SchemeCardProps) {
             )}
           </span>
         </div>
+
+        {isInactive && (
+          <div className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1">
+            <AlertTriangle className="w-3.5 h-3.5 text-amber-700 shrink-0" aria-hidden="true" />
+            <span>{inactiveLabel}</span>
+          </div>
+        )}
 
         <h3 className="text-lg font-semibold text-[#0C1B29] leading-snug mb-2">
           {scheme.name}

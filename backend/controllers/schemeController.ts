@@ -7,30 +7,48 @@ import {
 } from '../middleware/security.ts';
 import {
   evaluateVerifiedSchemesForProfile,
+  getDirectoryStats,
   getSchemeBySlug,
-  listSchemes,
+  listSchemesWithMetadata,
 } from '../services/schemeService.ts';
+
+export async function handleGetSchemeStats(_req: Request, res: Response) {
+  try {
+    const stats = await getDirectoryStats();
+    res.setHeader('Cache-Control', 'public, max-age=60');
+    return res.json(stats);
+  } catch (err) {
+    console.error('Failed to compute scheme statistics:', err);
+    return res.status(500).json({ error: 'Unable to load scheme statistics right now.' });
+  }
+}
 
 export async function handleListSchemes(req: Request, res: Response) {
   try {
     const search = sanitizeText(req.query.search, 160);
-    const category = sanitizeText(req.query.category, 60);
+    const category = sanitizeText(req.query.category, 80);
     const governmentLevel = sanitizeText(req.query.governmentLevel, 30);
     const state = sanitizeText(req.query.state, 60);
     const targetAudience = sanitizeText(req.query.targetAudience, 60);
+    const status = sanitizeText(req.query.status, 30);
+    const sort = sanitizeText(req.query.sort, 30);
 
-    const allFiltered = await listSchemes({
+    const { schemes: allFiltered, stats } = await listSchemesWithMetadata({
       search,
       category,
       governmentLevel,
       state,
       targetAudience,
+      status,
+      sort,
     });
 
     const rawPage = Number(req.query.page);
     const rawLimit = Number(req.query.limit);
     const hasPagination =
       Number.isFinite(rawPage) && rawPage >= 1 && Number.isFinite(rawLimit) && rawLimit >= 1;
+
+    res.setHeader('Cache-Control', 'public, max-age=60');
 
     if (hasPagination) {
       const limit = Math.min(Math.floor(rawLimit), 50);
@@ -47,6 +65,10 @@ export async function handleListSchemes(req: Request, res: Response) {
         limit,
         totalPages,
         hasMore: start + paged.length < total,
+        totalDirectorySchemes: stats.totalSchemes,
+        totalActiveSchemes: stats.totalActiveSchemes,
+        totalDiscontinuedSchemes: stats.totalDiscontinuedSchemes,
+        categoryCounts: stats.categoryCounts,
         schemes: paged,
       });
     }
@@ -58,6 +80,10 @@ export async function handleListSchemes(req: Request, res: Response) {
       limit: allFiltered.length,
       totalPages: 1,
       hasMore: false,
+      totalDirectorySchemes: stats.totalSchemes,
+      totalActiveSchemes: stats.totalActiveSchemes,
+      totalDiscontinuedSchemes: stats.totalDiscontinuedSchemes,
+      categoryCounts: stats.categoryCounts,
       schemes: allFiltered,
     });
   } catch (err) {
@@ -111,8 +137,9 @@ export async function handleEligibilityCheck(req: Request, res: Response) {
     return res.json({
       matched: evaluation.matched,
       notMatched: evaluation.notMatched,
+      totalEvaluated: evaluation.totalEvaluated,
       disclaimer:
-        'This comparison uses transparent rule-based matching against verified scheme records. Missing or unverified criteria are labelled Unknown. SchemeSaathi never guarantees eligibility; final eligibility is determined solely by the concerned government authority.',
+        'This comparison uses transparent rule-based matching against active, verified scheme records. Missing or unverified criteria are labelled Unknown. SchemeSaathi never guarantees eligibility; final eligibility is determined solely by the concerned government authority.',
     });
   } catch (err) {
     console.error('Rule-based eligibility check error:', err);
@@ -130,6 +157,7 @@ export async function handleGetSchemeBySlug(req: Request, res: Response) {
     if (!scheme) {
       return res.status(404).json({ error: 'Scheme not found.' });
     }
+    res.setHeader('Cache-Control', 'public, max-age=60');
     return res.json({ scheme });
   } catch (err) {
     console.error('Failed to load scheme:', err);

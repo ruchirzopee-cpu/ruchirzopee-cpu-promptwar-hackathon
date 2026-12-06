@@ -177,6 +177,8 @@ export default function SchemeDetailPage() {
   }
 
   const isVerified = scheme.verification_status === 'verified';
+  const schemeStatus = scheme.scheme_status || 'active';
+  const isInactive = schemeStatus !== 'active';
 
   const verifiedCategory =
     isVerified && hasText(scheme.category)
@@ -200,6 +202,14 @@ export default function SchemeDetailPage() {
       : unverifiedText;
   const verifiedState =
     isVerified && hasText(scheme.state) ? scheme.state : unverifiedText;
+  const verifiedLanguages =
+    isVerified && hasItems(scheme.available_languages)
+      ? scheme.available_languages.filter(hasText).join(', ')
+      : unverifiedText;
+  const unavailableFieldsList =
+    isVerified && hasItems(scheme.unavailable_fields)
+      ? scheme.unavailable_fields.filter(hasText)
+      : null;
 
   const verifiedBenefits =
     isVerified && hasItems(scheme.benefits)
@@ -257,6 +267,8 @@ export default function SchemeDetailPage() {
             {isVerified
               ? scheme.government_level === 'Central'
                 ? ui.common.centralGovernment
+                : scheme.government_level === 'UT'
+                ? `${ui.common.utGovernment} (${verifiedState})`
                 : `${ui.common.stateGovernment} (${verifiedState})`
               : unverifiedText}
           </span>
@@ -289,6 +301,23 @@ export default function SchemeDetailPage() {
           {scheme.name}
         </h1>
 
+        {isInactive && (
+          <div className="rounded-lg bg-amber-50 border border-amber-300 px-4 py-3 text-xs sm:text-sm text-amber-950 mb-5 flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              <strong>
+                {schemeStatus === 'discontinued'
+                  ? ui.common.statusDiscontinued
+                  : schemeStatus === 'expired'
+                  ? ui.common.statusExpired
+                  : ui.common.statusClosed}
+                :
+              </strong>{' '}
+              {scheme.status_note || ui.schemeDetail.inactiveSchemeFallback}
+            </span>
+          </div>
+        )}
+
         {isVerified && scheme.needs_reverification && (
           <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-xs sm:text-sm text-amber-950 mb-5 flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
@@ -312,6 +341,13 @@ export default function SchemeDetailPage() {
           </h2>
           <p className="text-base text-[#273642] leading-relaxed">{verifiedOverview}</p>
         </div>
+
+        {unavailableFieldsList && (
+          <div className="rounded-lg bg-[#F7F5EF] border border-[#142B3B]/12 px-4 py-3 text-xs text-[#273642] mb-5">
+            <strong className="text-[#0C1B29]">{ui.schemeDetail.unavailableDetailsLabel}</strong>{' '}
+            {unavailableFieldsList.join('; ')}
+          </div>
+        )}
 
         {/* Action Buttons */}
         <div className="pt-5 border-t border-[#142B3B]/10 space-y-3">
@@ -408,6 +444,10 @@ export default function SchemeDetailPage() {
             <p>
               <strong className="text-[#0C1B29]">{ui.schemeDetail.coverageAreaLabel}</strong>{' '}
               <span className="text-[#273642]">{verifiedState}</span>
+            </p>
+            <p>
+              <strong className="text-[#0C1B29]">{ui.schemeDetail.availableLanguagesLabel}</strong>{' '}
+              <span className="text-[#273642]">{verifiedLanguages}</span>
             </p>
           </div>
         </section>

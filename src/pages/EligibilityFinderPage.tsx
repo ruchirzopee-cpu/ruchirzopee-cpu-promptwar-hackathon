@@ -47,6 +47,8 @@ export default function EligibilityFinderPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showNotMatched, setShowNotMatched] = useState(false);
+  const [resultCategoryFilter, setResultCategoryFilter] = useState('All');
+  const [visibleMatchesCount, setVisibleMatchesCount] = useState(12);
 
   const [translatedSummary, setTranslatedSummary] =
     useState<StructuredAIResponse | null>(null);
@@ -64,6 +66,8 @@ export default function EligibilityFinderPage() {
     setError('');
     setTranslatedSummary(null);
     setTranslateError('');
+    setResultCategoryFilter('All');
+    setVisibleMatchesCount(12);
 
     try {
       const data = await runRuleBasedEligibilityCheck({
@@ -91,7 +95,8 @@ export default function EligibilityFinderPage() {
     setTranslating(true);
     setTranslateError('');
     try {
-      const summaryLines = result.matched
+      const topMatches = result.matched.slice(0, 12);
+      const summaryLines = topMatches
         .map(
           (item) =>
             `${item.scheme.name}: Matched: ${item.matchedConditions.join(' ')} Unknown/Check: ${item.unknownConditions.join(' ')}`
@@ -106,7 +111,7 @@ export default function EligibilityFinderPage() {
         title: 'Rule-Based Eligibility Comparison',
         content: `${content}\n\nDisclaimer: ${result.disclaimer}`,
         language,
-        officialUrls: result.matched.map((m) => m.scheme.official_source_url),
+        officialUrls: topMatches.map((m) => m.scheme.official_source_url),
       });
       setTranslatedSummary(translated);
     } catch (err) {
@@ -125,6 +130,8 @@ export default function EligibilityFinderPage() {
     setTranslatedSummary(null);
     setTranslateError('');
     setShowNotMatched(false);
+    setResultCategoryFilter('All');
+    setVisibleMatchesCount(12);
   }
 
   const progressPercent = Math.round((step / TOTAL_STEPS) * 100);
@@ -518,132 +525,196 @@ export default function EligibilityFinderPage() {
             </div>
           ) : (
             <div className="space-y-6">
-              <h3 className="text-xl font-bold text-[#0C1B29]">
-                {ui.eligibility.relevantSchemesTitle} ({result.matched.length})
-              </h3>
+              {(() => {
+                const matchedCategories = Array.from(
+                  new Set(result.matched.map((m) => m.scheme.category))
+                );
+                const filteredMatches =
+                  resultCategoryFilter === 'All'
+                    ? result.matched
+                    : result.matched.filter(
+                        (m) => m.scheme.category === resultCategoryFilter
+                      );
+                const visibleMatches = filteredMatches.slice(0, visibleMatchesCount);
 
-              {result.matched.map(
-                ({
-                  scheme,
-                  matchedConditions,
-                  unknownConditions,
-                  notSatisfiedConditions,
-                }) => (
-                  <article
-                    key={scheme.id}
-                    className="bg-white rounded-xl border border-[#142B3B]/12 p-6 space-y-5"
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                return (
+                  <>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
-                        <p className="text-xs text-[#273642]/75 mb-1 tabular-nums">
-                          <span className="font-semibold text-[#12736B]">
-                            {ui.categories[scheme.category as keyof typeof ui.categories] ||
-                              scheme.category}
-                          </span>{' '}
-                          <span aria-hidden="true">·</span>{' '}
-                          <span>
-                            {scheme.government_level === 'Central'
-                              ? ui.common.centralGovernment
-                              : `${ui.common.stateGovernment} (${scheme.state})`}
-                          </span>{' '}
-                          <span aria-hidden="true">·</span>{' '}
-                          <span>
-                            {ui.common.verified} {scheme.last_verified_at}
-                          </span>
-                        </p>
-                        <h4 className="text-xl font-bold text-[#0C1B29]">{scheme.name}</h4>
-                        <p className="text-sm text-[#273642] mt-1.5">
-                          {scheme.description}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Transparent Condition Breakdown */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-[#142B3B]/10">
-                      <div className="rounded-lg bg-[#F7F5EF] p-4 border border-[#142B3B]/10">
-                        <h5 className="text-xs font-semibold text-[#0C1B29] mb-2 flex items-center gap-1.5">
-                          <CheckCircle2 className="w-4 h-4 text-[#12736B]" aria-hidden="true" />
-                          {ui.eligibility.conditionsMatchTitle}
-                        </h5>
-                        <ul className="list-disc ps-4 space-y-1.5 text-xs text-[#273642] leading-relaxed">
-                          {matchedConditions.map((item, idx) => (
-                            <li key={idx}>{item}</li>
-                          ))}
-                        </ul>
-                      </div>
-
-                      <div className="rounded-lg bg-[#F7F5EF] p-4 border border-[#142B3B]/10 space-y-3">
-                        <div>
-                          <h5 className="text-xs font-semibold text-[#0C1B29] mb-2 flex items-center gap-1.5">
-                            <HelpCircle className="w-4 h-4 text-amber-700" aria-hidden="true" />
-                            {ui.eligibility.conditionsUnknownTitle}
-                          </h5>
-                          <ul className="list-disc ps-4 space-y-1.5 text-xs text-[#273642] leading-relaxed">
-                            {unknownConditions.map((item, idx) => (
-                              <li key={idx}>{item}</li>
-                            ))}
-                          </ul>
-                        </div>
-
-                        {notSatisfiedConditions.length > 0 && (
-                          <div className="pt-2 border-t border-[#142B3B]/10">
-                            <h5 className="text-xs font-semibold text-amber-900 mb-1.5 flex items-center gap-1.5">
-                              <AlertCircle className="w-4 h-4 text-amber-700" aria-hidden="true" />
-                              {ui.eligibility.conditionsNotSatisfiedTitle}
-                            </h5>
-                            <ul className="list-disc ps-4 space-y-1 text-xs text-amber-950 leading-relaxed">
-                              {notSatisfiedConditions.map((item, idx) => (
-                                <li key={idx}>{item}</li>
-                              ))}
-                            </ul>
-                          </div>
+                        <h3 className="text-xl font-bold text-[#0C1B29]">
+                          {ui.eligibility.relevantSchemesTitle} ({filteredMatches.length})
+                        </h3>
+                        {typeof result.totalEvaluated === 'number' && (
+                          <p className="text-xs text-[#273642]/75 mt-0.5 tabular-nums">
+                            Evaluated across {result.totalEvaluated} active verified Central, State &amp; UT schemes
+                          </p>
                         )}
                       </div>
                     </div>
 
-                    {/* Required Documents */}
-                    <div className="pt-4 border-t border-[#142B3B]/10">
-                      <h5 className="text-xs font-semibold text-[#0C1B29] mb-2 flex items-center gap-1.5">
-                        <FileCheck2 className="w-4 h-4 text-[#12736B]" aria-hidden="true" />
-                        {ui.eligibility.requiredDocsTitle}
-                      </h5>
-                      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 list-disc ps-5 text-xs text-[#273642]">
-                        {scheme.required_documents.map((doc, idx) => (
-                          <li key={idx}>{doc}</li>
+                    {matchedCategories.length > 1 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {(['All', ...matchedCategories] as const).map((cat) => (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => {
+                              setResultCategoryFilter(cat);
+                              setVisibleMatchesCount(12);
+                            }}
+                            className={`px-3 py-1.5 rounded-md text-xs font-medium cursor-pointer transition-colors ${
+                              resultCategoryFilter === cat
+                                ? 'bg-[#142B3B] text-white'
+                                : 'bg-white border border-[#142B3B]/15 text-[#273642] hover:bg-[#D9F0EB]/60'
+                            }`}
+                          >
+                            {cat === 'All'
+                              ? `${ui.categories.All} (${result.matched.length})`
+                              : `${ui.categories[cat as keyof typeof ui.categories] || cat} (${result.matched.filter((m) => m.scheme.category === cat).length})`}
+                          </button>
                         ))}
-                      </ul>
-                    </div>
-
-                    {/* Official Links & Scheme Details Button */}
-                    <div className="pt-4 border-t border-[#142B3B]/10 flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <Link
-                          to={`/schemes/${scheme.slug}`}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#142B3B] hover:bg-[#0C1B29] text-white text-xs font-semibold transition-colors whitespace-nowrap"
-                        >
-                          {ui.eligibility.viewSchemeDetails}
-                          <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" aria-hidden="true" />
-                        </Link>
-                        <SafeExternalLink
-                          href={scheme.official_application_url}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#D9F0EB] hover:bg-[#c5e8e0] text-[#0C1B29] text-xs font-semibold transition-colors whitespace-nowrap"
-                        >
-                          {ui.eligibility.officialAppLink}
-                          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                        </SafeExternalLink>
                       </div>
+                    )}
 
-                      <SafeExternalLink
-                        href={scheme.official_source_url}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-[#12736B] hover:underline"
-                      >
-                        {ui.eligibility.officialSourceUrl}
-                        <ExternalLink className="w-3 h-3" aria-hidden="true" />
-                      </SafeExternalLink>
-                    </div>
-                  </article>
-                )
-              )}
+                    {visibleMatches.map(
+                      ({
+                        scheme,
+                        matchedConditions,
+                        unknownConditions,
+                        notSatisfiedConditions,
+                      }) => (
+                        <article
+                          key={scheme.id}
+                          className="bg-white rounded-xl border border-[#142B3B]/12 p-6 space-y-5"
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                            <div>
+                              <p className="text-xs text-[#273642]/75 mb-1 tabular-nums">
+                                <span className="font-semibold text-[#12736B]">
+                                  {ui.categories[scheme.category as keyof typeof ui.categories] ||
+                                    scheme.category}
+                                </span>{' '}
+                                <span aria-hidden="true">·</span>{' '}
+                                <span>
+                                  {scheme.government_level === 'Central'
+                                    ? ui.common.centralGovernment
+                                    : scheme.government_level === 'UT'
+                                    ? `${ui.common.utGovernment} (${scheme.state})`
+                                    : `${ui.common.stateGovernment} (${scheme.state})`}
+                                </span>{' '}
+                                <span aria-hidden="true">·</span>{' '}
+                                <span>
+                                  {ui.common.verified} {scheme.last_verified_at}
+                                </span>
+                              </p>
+                              <h4 className="text-xl font-bold text-[#0C1B29]">{scheme.name}</h4>
+                              <p className="text-sm text-[#273642] mt-1.5">
+                                {scheme.description}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Transparent Condition Breakdown */}
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-[#142B3B]/10">
+                            <div className="rounded-lg bg-[#F7F5EF] p-4 border border-[#142B3B]/10">
+                              <h5 className="text-xs font-semibold text-[#0C1B29] mb-2 flex items-center gap-1.5">
+                                <CheckCircle2 className="w-4 h-4 text-[#12736B]" aria-hidden="true" />
+                                {ui.eligibility.conditionsMatchTitle}
+                              </h5>
+                              <ul className="list-disc ps-4 space-y-1.5 text-xs text-[#273642] leading-relaxed">
+                                {matchedConditions.map((item, idx) => (
+                                  <li key={idx}>{item}</li>
+                                ))}
+                              </ul>
+                            </div>
+
+                            <div className="rounded-lg bg-[#F7F5EF] p-4 border border-[#142B3B]/10 space-y-3">
+                              <div>
+                                <h5 className="text-xs font-semibold text-[#0C1B29] mb-2 flex items-center gap-1.5">
+                                  <HelpCircle className="w-4 h-4 text-amber-700" aria-hidden="true" />
+                                  {ui.eligibility.conditionsUnknownTitle}
+                                </h5>
+                                <ul className="list-disc ps-4 space-y-1.5 text-xs text-[#273642] leading-relaxed">
+                                  {unknownConditions.map((item, idx) => (
+                                    <li key={idx}>{item}</li>
+                                  ))}
+                                </ul>
+                              </div>
+
+                              {notSatisfiedConditions.length > 0 && (
+                                <div className="pt-2 border-t border-[#142B3B]/10">
+                                  <h5 className="text-xs font-semibold text-amber-900 mb-1.5 flex items-center gap-1.5">
+                                    <AlertCircle className="w-4 h-4 text-amber-700" aria-hidden="true" />
+                                    {ui.eligibility.conditionsNotSatisfiedTitle}
+                                  </h5>
+                                  <ul className="list-disc ps-4 space-y-1 text-xs text-amber-950 leading-relaxed">
+                                    {notSatisfiedConditions.map((item, idx) => (
+                                      <li key={idx}>{item}</li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Required Documents */}
+                          <div className="pt-4 border-t border-[#142B3B]/10">
+                            <h5 className="text-xs font-semibold text-[#0C1B29] mb-2 flex items-center gap-1.5">
+                              <FileCheck2 className="w-4 h-4 text-[#12736B]" aria-hidden="true" />
+                              {ui.eligibility.requiredDocsTitle}
+                            </h5>
+                            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 list-disc ps-5 text-xs text-[#273642]">
+                              {scheme.required_documents.map((doc, idx) => (
+                                <li key={idx}>{doc}</li>
+                              ))}
+                            </ul>
+                          </div>
+
+                          {/* Official Links & Scheme Details Button */}
+                          <div className="pt-4 border-t border-[#142B3B]/10 flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex flex-wrap items-center gap-3">
+                              <Link
+                                to={`/schemes/${scheme.slug}`}
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#142B3B] hover:bg-[#0C1B29] text-white text-xs font-semibold transition-colors whitespace-nowrap"
+                              >
+                                {ui.eligibility.viewSchemeDetails}
+                                <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" aria-hidden="true" />
+                              </Link>
+                              <SafeExternalLink
+                                href={scheme.official_application_url}
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#D9F0EB] hover:bg-[#c5e8e0] text-[#0C1B29] text-xs font-semibold transition-colors whitespace-nowrap"
+                              >
+                                {ui.eligibility.officialAppLink}
+                                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                              </SafeExternalLink>
+                            </div>
+
+                            <SafeExternalLink
+                              href={scheme.official_source_url}
+                              className="inline-flex items-center gap-1 text-xs font-medium text-[#12736B] hover:underline"
+                            >
+                              {ui.eligibility.officialSourceUrl}
+                              <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                            </SafeExternalLink>
+                          </div>
+                        </article>
+                      )
+                    )}
+
+                    {filteredMatches.length > visibleMatchesCount && (
+                      <div className="text-center pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setVisibleMatchesCount((n) => n + 12)}
+                          className="px-6 py-2.5 rounded-lg bg-[#142B3B] hover:bg-[#0C1B29] text-white text-sm font-semibold cursor-pointer"
+                        >
+                          Show More Matches ({filteredMatches.length - visibleMatchesCount} remaining)
+                        </button>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             </div>
           )}
 

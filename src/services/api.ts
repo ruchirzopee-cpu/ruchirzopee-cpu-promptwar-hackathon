@@ -27,8 +27,20 @@ export interface SchemeFiltersInput {
   governmentLevel?: string;
   state?: string;
   targetAudience?: string;
+  status?: string;
+  sort?: string;
   page?: number;
   limit?: number;
+}
+
+export interface DirectoryStatsResponse {
+  totalSchemes: number;
+  totalVerifiedSchemes: number;
+  totalActiveSchemes: number;
+  totalDiscontinuedSchemes: number;
+  categoryCounts: Record<string, number>;
+  levelCounts: Record<string, number>;
+  stateCounts: Record<string, number>;
 }
 
 export interface PaginatedSchemesResponse {
@@ -39,6 +51,14 @@ export interface PaginatedSchemesResponse {
   limit: number;
   totalPages: number;
   hasMore: boolean;
+  totalDirectorySchemes?: number;
+  totalActiveSchemes?: number;
+  totalDiscontinuedSchemes?: number;
+  categoryCounts?: Record<string, number>;
+}
+
+export async function fetchSchemeStats(): Promise<DirectoryStatsResponse> {
+  return requestJson<DirectoryStatsResponse>('/api/schemes/stats');
 }
 
 export async function fetchSchemesPaginated(
@@ -54,6 +74,8 @@ export async function fetchSchemesPaginated(
   if (filters?.targetAudience && filters.targetAudience !== 'All') {
     params.set('targetAudience', filters.targetAudience);
   }
+  if (filters?.status && filters.status !== 'All') params.set('status', filters.status);
+  if (filters?.sort) params.set('sort', filters.sort);
   if (filters?.page) params.set('page', String(filters.page));
   if (filters?.limit) params.set('limit', String(filters.limit));
 

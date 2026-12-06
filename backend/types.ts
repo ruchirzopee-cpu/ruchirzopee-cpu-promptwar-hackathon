@@ -1,16 +1,25 @@
 export type SchemeCategory =
-  | 'Education'
-  | 'Agriculture'
-  | 'Women Empowerment'
-  | 'Healthcare'
-  | 'Employment'
-  | 'Business'
-  | 'Housing'
-  | 'Social Welfare';
+  | 'Education and scholarships'
+  | 'Agriculture and farmers'
+  | 'Women and child development'
+  | 'Health and wellness'
+  | 'Housing and shelter'
+  | 'Employment and skill development'
+  | 'Business and entrepreneurship'
+  | 'Banking, financial services and insurance'
+  | 'Social welfare and empowerment'
+  | 'SC/ST/OBC and minority welfare'
+  | 'Disability assistance'
+  | 'Senior citizen welfare'
+  | 'Rural development'
+  | 'Sports and culture'
+  | 'Transport and infrastructure';
 
-export type GovernmentLevel = 'Central' | 'State';
+export type GovernmentLevel = 'Central' | 'State' | 'UT';
 
 export type VerificationStatus = 'verified' | 'unverified';
+
+export type SchemeStatus = 'active' | 'discontinued' | 'expired' | 'temporarily_closed';
 
 export interface EligibilityRules {
   age_groups?: string[];
@@ -19,6 +28,9 @@ export interface EligibilityRules {
   student_required?: boolean | null;
   income_ranges?: string[];
   beneficiary_categories?: string[];
+  strict_occupation?: boolean;
+  strict_category?: boolean;
+  required_categories?: string[];
   summary_note?: string;
 }
 
@@ -42,6 +54,10 @@ export interface SchemeRecord {
   official_application_url: string;
   last_verified_at: string;
   verification_status: VerificationStatus;
+  scheme_status: SchemeStatus;
+  status_note?: string;
+  available_languages: string[];
+  unavailable_fields?: string[];
   needs_reverification?: boolean;
   reverification_reason?: string;
 }
