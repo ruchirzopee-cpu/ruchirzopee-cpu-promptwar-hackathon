@@ -1,12 +1,16 @@
 @import "tailwindcss";
 
 @theme {
-  --color-navy-deep: #142B3B;
-  --color-navy-dark: #0C1B29;
-  --color-teal-primary: #168C83;
-  --color-teal-light: #D9F0EB;
-  --color-ivory: #F7F5EF;
-  --color-ink: #273642;
+  --color-navy-main: #071522;
+  --color-navy-secondary: #0B1D2B;
+  --color-navy-card: #102333;
+  --color-deep-ocean: #102D46;
+  --color-steel-blue: #28618A;
+  --color-silver-blue: #83B9E8;
+  --color-soft-silver: #DCE6EF;
+  --color-text-main: #F4F7FA;
+  --color-text-secondary: #A9BDCE;
+  --color-border-navy: #29465B;
   --font-display: "Plus Jakarta Sans", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Gujarati", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Gurmukhi", "Noto Sans Oriya", "Noto Sans Arabic", "Noto Sans Ol Chiki", "Noto Sans Meetei Mayek", system-ui, sans-serif;
   --font-sans: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Gujarati", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Gurmukhi", "Noto Sans Oriya", "Noto Sans Arabic", "Noto Sans Ol Chiki", "Noto Sans Meetei Mayek", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
@@ -15,23 +19,32 @@
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #F7F5EF;
-    color: #273642;
+    background-color: #071522;
+    color: #F4F7FA;
+    color-scheme: dark;
     scroll-behavior: smooth;
     overflow-x: clip;
   }
 
   body {
+    background-color: #071522;
+    color: #F4F7FA;
     overflow-x: clip;
   }
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
     text-wrap: balance;
+    letter-spacing: -0.015em;
+  }
+
+  option {
+    background-color: #102333;
+    color: #F4F7FA;
   }
 
   :focus-visible {
-    outline: 2px solid #168C83;
+    outline: 2px solid #83B9E8;
     outline-offset: 2px;
   }
 }

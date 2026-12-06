@@ -70,24 +70,25 @@ export default function SimplifierPage() {
       {/* Page Header & Inline Language Selector */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="max-w-3xl">
-          <h1 className="text-3xl sm:text-4xl font-bold text-[#0C1B29] tracking-tight">
+          <h1 className="text-3xl sm:text-4xl font-bold text-[#F4F7FA] tracking-tight">
             {ui.simplifier.title}
           </h1>
-          <p className="text-sm sm:text-base text-[#273642] mt-2 leading-relaxed">
-            {ui.simplifier.subtitlePrefix} <strong>{language}</strong>.
+          <p className="text-sm sm:text-base text-[#A9BDCE] mt-2 leading-relaxed">
+            {ui.simplifier.subtitlePrefix}{' '}
+            <strong className="text-[#F4F7FA]">{language}</strong>.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 bg-white border border-[#142B3B]/15 rounded-lg px-3 py-2 shrink-0 self-start md:self-auto">
-          <Globe className="w-4 h-4 text-[#12736B]" aria-hidden="true" />
-          <label htmlFor="simplifier-language" className="text-xs font-medium text-[#0C1B29]">
+        <div className="flex items-center gap-2 bg-[#102333] border border-[#29465B] rounded-lg px-3 py-2 shrink-0 self-start md:self-auto">
+          <Globe className="w-4 h-4 text-[#83B9E8]" aria-hidden="true" />
+          <label htmlFor="simplifier-language" className="text-xs font-medium text-[#A9BDCE]">
             {ui.simplifier.outputLanguageLabel}
           </label>
           <select
             id="simplifier-language"
             value={language}
             onChange={(e) => setLanguage(e.target.value)}
-            className="text-xs font-semibold text-[#0C1B29] bg-transparent focus:outline-none cursor-pointer"
+            className="text-xs font-semibold text-[#F4F7FA] bg-transparent focus:outline-none cursor-pointer"
           >
             {INDIAN_LANGUAGES.map((lang) => (
               <option key={lang.code} value={lang.name}>
@@ -103,12 +104,12 @@ export default function SimplifierPage() {
       {/* Input Card */}
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-xl border border-[#142B3B]/12 p-6 space-y-4"
+        className="bg-[#102333] rounded-xl border border-[#29465B] shadow-[0_12px_32px_rgba(2,10,18,0.4)] p-6 space-y-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label
             htmlFor="simplifier-input"
-            className="text-sm font-semibold text-[#0C1B29]"
+            className="text-sm font-semibold text-[#F4F7FA]"
           >
             {ui.simplifier.inputLabel}
           </label>
@@ -119,16 +120,16 @@ export default function SimplifierPage() {
                 setDocumentText(EXAMPLE_NOTICE_TEXT);
                 setError('');
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D9F0EB] hover:bg-[#c5e8e0] text-xs font-semibold text-[#0C1B29] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#102D46] hover:bg-[#173f61] border border-[#83B9E8]/40 text-xs font-semibold text-[#F4F7FA] transition-colors cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#12736B]" aria-hidden="true" />
+              <Sparkles className="w-3.5 h-3.5 text-[#83B9E8]" aria-hidden="true" />
               {ui.simplifier.exampleTextBtn}
             </button>
             <button
               type="button"
               onClick={handleClear}
               disabled={!documentText && !result && !error}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#142B3B]/15 text-xs font-semibold text-[#273642] hover:bg-[#F7F5EF] disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0B1D2B] border border-[#29465B] text-xs font-semibold text-[#A9BDCE] hover:text-[#F4F7FA] hover:border-[#83B9E8]/55 disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               {ui.simplifier.clearBtn}
@@ -142,21 +143,21 @@ export default function SimplifierPage() {
           value={documentText}
           onChange={(e) => setDocumentText(e.target.value)}
           placeholder={ui.simplifier.placeholder}
-          className="w-full p-4 rounded-lg bg-[#F7F5EF] border border-[#142B3B]/15 text-sm text-[#0C1B29] leading-relaxed focus:bg-white focus:border-[#168C83] focus:outline-none"
+          className="w-full p-4 rounded-lg bg-[#0B1D2B] border border-[#29465B] text-sm text-[#F4F7FA] placeholder:text-[#A9BDCE]/65 leading-relaxed focus:bg-[#102333] focus:border-[#83B9E8] focus:outline-none"
         />
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5">
             <span
               className={`text-xs tabular-nums block ${
-                isTooLong ? 'text-red-700 font-semibold' : 'text-[#273642]/75'
+                isTooLong ? 'text-rose-300 font-semibold' : 'text-[#A9BDCE]/85'
               }`}
             >
               {documentText.length.toLocaleString()} / {MAX_DOCUMENT_CHARS.toLocaleString()}{' '}
               {ui.simplifier.charactersWord}
               {isTooLong && ` ${ui.simplifier.tooLongWarning}`}
             </span>
-            <span className="text-[11px] text-[#273642]/70 block">
+            <span className="text-[11px] text-[#A9BDCE]/75 block">
               {ui.simplifier.unverifiedWarning}
             </span>
           </div>
@@ -164,7 +165,7 @@ export default function SimplifierPage() {
           <button
             type="submit"
             disabled={loading || isTooShort || isTooLong}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#142B3B] hover:bg-[#0C1B29] disabled:opacity-50 text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#83B9E8] hover:bg-[#DCE6EF] disabled:opacity-50 text-[#071522] text-sm font-semibold shadow-[0_4px_16px_rgba(131,185,232,0.2)] transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
           >
             <FileText className="w-4 h-4" aria-hidden="true" />
             {loading
@@ -178,44 +179,44 @@ export default function SimplifierPage() {
       {loading || result || error ? (
         <section aria-label={ui.simplifier.comparisonTitle} className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xl font-bold text-[#0C1B29] flex items-center gap-2">
-              <Columns2 className="w-5 h-5 text-[#12736B]" aria-hidden="true" />
+            <h2 className="text-xl font-bold text-[#F4F7FA] flex items-center gap-2">
+              <Columns2 className="w-5 h-5 text-[#83B9E8]" aria-hidden="true" />
               {ui.simplifier.comparisonTitle}
             </h2>
-            <span className="text-xs text-[#273642]/75">
+            <span className="text-xs text-[#A9BDCE]/85">
               {ui.simplifier.comparisonSubtitle}
             </span>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             {/* BEFORE COLUMN */}
-            <article className="bg-white rounded-xl border border-[#142B3B]/12 overflow-hidden">
-              <div className="px-5 py-3.5 bg-[#F0ECE1] border-b border-[#142B3B]/10 flex flex-wrap items-center justify-between gap-2">
+            <article className="bg-[#102333] rounded-xl border border-[#29465B] shadow-[0_10px_28px_rgba(2,10,18,0.38)] overflow-hidden">
+              <div className="px-5 py-3.5 bg-[#0B1D2B] border-b border-[#29465B] flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-bold text-[#0C1B29]">
+                  <h3 className="text-sm font-bold text-[#F4F7FA]">
                     {ui.simplifier.beforeTitle}
                   </h3>
-                  <p className="text-[11px] text-[#273642]/75">
+                  <p className="text-[11px] text-[#A9BDCE]/85">
                     {ui.simplifier.beforeSubtitlePrefix} (
                     {submittedText.length.toLocaleString()} {ui.simplifier.charactersWord})
                   </p>
                 </div>
               </div>
               <div className="p-5 sm:p-6 max-h-[620px] overflow-y-auto">
-                <p className="text-sm text-[#273642] leading-relaxed whitespace-pre-line font-normal">
+                <p className="text-sm text-[#A9BDCE] leading-relaxed whitespace-pre-line font-normal">
                   {submittedText || documentText}
                 </p>
               </div>
             </article>
 
             {/* AFTER COLUMN */}
-            <article className="bg-white rounded-xl border border-[#168C83]/35 overflow-hidden">
-              <div className="px-5 py-3.5 bg-[#D9F0EB]/65 border-b border-[#168C83]/20 flex flex-wrap items-center justify-between gap-2">
+            <article className="bg-[#102333] rounded-xl border border-[#83B9E8]/45 shadow-[0_12px_34px_rgba(40,97,138,0.2)] overflow-hidden">
+              <div className="px-5 py-3.5 bg-[#102D46]/80 border-b border-[#83B9E8]/30 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-bold text-[#0C1B29]">
+                  <h3 className="text-sm font-bold text-[#F4F7FA]">
                     {ui.simplifier.afterTitlePrefix} ({language})
                   </h3>
-                  <p className="text-[11px] text-[#273642]/80">
+                  <p className="text-[11px] text-[#A9BDCE]">
                     {ui.simplifier.afterSubtitle}
                   </p>
                 </div>
@@ -223,25 +224,25 @@ export default function SimplifierPage() {
 
               <div className="p-5 sm:p-6">
                 {error ? (
-                  <div className="rounded-lg bg-red-50 border border-red-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-start gap-2 text-sm text-red-900">
-                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <div className="rounded-lg bg-[#24131A] border border-rose-400/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-start gap-2 text-sm text-rose-200">
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-300" aria-hidden="true" />
                       <span>{error}</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => void runSimplification(submittedText || documentText)}
-                      className="px-3.5 py-1.5 rounded-lg bg-[#142B3B] text-white text-xs font-semibold hover:bg-[#0C1B29] whitespace-nowrap shrink-0 cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-lg bg-[#83B9E8] text-[#071522] text-xs font-semibold hover:bg-[#DCE6EF] whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       {ui.common.retry}
                     </button>
                   </div>
                 ) : loading ? (
                   <div className="py-16 text-center">
-                    <p className="text-base font-semibold text-[#0C1B29]">
+                    <p className="text-base font-semibold text-[#F4F7FA]">
                       {ui.simplifier.loadingTitlePrefix} {language}...
                     </p>
-                    <p className="text-sm text-[#273642]/75 mt-1.5 max-w-sm mx-auto">
+                    <p className="text-sm text-[#A9BDCE] mt-1.5 max-w-sm mx-auto">
                       {ui.simplifier.loadingDesc}
                     </p>
                   </div>
@@ -253,33 +254,33 @@ export default function SimplifierPage() {
           </div>
         </section>
       ) : (
-        <section className="bg-white rounded-xl border border-[#142B3B]/12 p-6 sm:p-8">
-          <h2 className="text-lg font-semibold text-[#0C1B29] mb-4">
+        <section className="bg-[#102333] rounded-xl border border-[#29465B] shadow-[0_10px_28px_rgba(2,10,18,0.38)] p-6 sm:p-8">
+          <h2 className="text-lg font-semibold text-[#F4F7FA] mb-4">
             {ui.simplifier.emptySectionTitle}
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm text-[#273642]">
-            <div className="rounded-lg bg-[#F7F5EF] p-4 border border-[#142B3B]/10">
-              <p className="font-semibold text-[#0C1B29] mb-1">{ui.simplifier.card1Title}</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm text-[#A9BDCE]">
+            <div className="rounded-lg bg-[#0B1D2B] p-4 border border-[#29465B]">
+              <p className="font-semibold text-[#83B9E8] mb-1">{ui.simplifier.card1Title}</p>
               <p className="text-xs leading-relaxed">{ui.simplifier.card1Desc}</p>
             </div>
-            <div className="rounded-lg bg-[#F7F5EF] p-4 border border-[#142B3B]/10">
-              <p className="font-semibold text-[#0C1B29] mb-1">{ui.simplifier.card2Title}</p>
+            <div className="rounded-lg bg-[#0B1D2B] p-4 border border-[#29465B]">
+              <p className="font-semibold text-[#83B9E8] mb-1">{ui.simplifier.card2Title}</p>
               <p className="text-xs leading-relaxed">{ui.simplifier.card2Desc}</p>
             </div>
-            <div className="rounded-lg bg-[#F7F5EF] p-4 border border-[#142B3B]/10">
-              <p className="font-semibold text-[#0C1B29] mb-1">{ui.simplifier.card3Title}</p>
+            <div className="rounded-lg bg-[#0B1D2B] p-4 border border-[#29465B]">
+              <p className="font-semibold text-[#83B9E8] mb-1">{ui.simplifier.card3Title}</p>
               <p className="text-xs leading-relaxed">{ui.simplifier.card3Desc}</p>
             </div>
-            <div className="rounded-lg bg-[#F7F5EF] p-4 border border-[#142B3B]/10">
-              <p className="font-semibold text-[#0C1B29] mb-1">{ui.simplifier.card4Title}</p>
+            <div className="rounded-lg bg-[#0B1D2B] p-4 border border-[#29465B]">
+              <p className="font-semibold text-[#83B9E8] mb-1">{ui.simplifier.card4Title}</p>
               <p className="text-xs leading-relaxed">{ui.simplifier.card4Desc}</p>
             </div>
-            <div className="rounded-lg bg-[#F7F5EF] p-4 border border-[#142B3B]/10">
-              <p className="font-semibold text-[#0C1B29] mb-1">{ui.simplifier.card5Title}</p>
+            <div className="rounded-lg bg-[#0B1D2B] p-4 border border-[#29465B]">
+              <p className="font-semibold text-[#83B9E8] mb-1">{ui.simplifier.card5Title}</p>
               <p className="text-xs leading-relaxed">{ui.simplifier.card5Desc}</p>
             </div>
-            <div className="rounded-lg bg-[#F7F5EF] p-4 border border-[#142B3B]/10">
-              <p className="font-semibold text-[#0C1B29] mb-1">{ui.simplifier.card6Title}</p>
+            <div className="rounded-lg bg-[#0B1D2B] p-4 border border-[#29465B]">
+              <p className="font-semibold text-[#83B9E8] mb-1">{ui.simplifier.card6Title}</p>
               <p className="text-xs leading-relaxed">{ui.simplifier.card6Desc}</p>
             </div>
           </div>

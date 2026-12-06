@@ -149,7 +149,7 @@ export default function SchemeDetailPage() {
   if (loading) {
     return (
       <div className="max-w-[1050px] mx-auto px-4 sm:px-6 py-12">
-        <div className="h-72 rounded-xl bg-white border border-[#142B3B]/10 animate-pulse" />
+        <div className="h-72 rounded-xl bg-[#102333] border border-[#29465B] animate-pulse" />
       </div>
     );
   }
@@ -157,16 +157,16 @@ export default function SchemeDetailPage() {
   if (error || !scheme) {
     return (
       <div className="max-w-[1050px] mx-auto px-4 sm:px-6 py-12">
-        <div className="bg-white rounded-xl border border-[#142B3B]/12 p-8 text-center">
-          <h1 className="text-xl font-bold text-[#0C1B29]">
+        <div className="bg-[#102333] rounded-xl border border-[#29465B] p-8 text-center">
+          <h1 className="text-xl font-bold text-[#F4F7FA]">
             {ui.schemeDetail.notFoundTitle}
           </h1>
-          <p className="text-sm text-[#273642] mt-2">
+          <p className="text-sm text-[#A9BDCE] mt-2">
             {error || ui.schemeDetail.notFoundDesc}
           </p>
           <Link
             to="/schemes"
-            className="inline-flex items-center gap-2 mt-5 px-4 py-2 rounded-lg bg-[#142B3B] text-white text-sm font-semibold"
+            className="inline-flex items-center gap-2 mt-5 px-4 py-2 rounded-lg bg-[#83B9E8] hover:bg-[#DCE6EF] text-[#071522] text-sm font-semibold"
           >
             <ArrowLeft className="w-4 h-4 rtl:rotate-180" aria-hidden="true" />
             {ui.common.backToSchemes}
@@ -251,7 +251,7 @@ export default function SchemeDetailPage() {
       <div>
         <Link
           to="/schemes"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#12736B] hover:underline"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#83B9E8] hover:text-[#DCE6EF] hover:underline"
         >
           <ArrowLeft className="w-4 h-4 rtl:rotate-180" aria-hidden="true" />
           {ui.common.backToSchemes}
@@ -259,9 +259,9 @@ export default function SchemeDetailPage() {
       </div>
 
       {/* Scheme Header & Overview Card */}
-      <article className="bg-white rounded-xl border border-[#142B3B]/12 p-6 sm:p-8">
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#273642]/80 mb-3">
-          <span className="font-semibold text-[#12736B]">{verifiedCategory}</span>
+      <article className="bg-[#102333] rounded-xl border border-[#29465B] shadow-[0_12px_32px_rgba(2,10,18,0.42)] p-6 sm:p-8">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#A9BDCE] mb-3">
+          <span className="font-semibold text-[#83B9E8]">{verifiedCategory}</span>
           <span aria-hidden="true">·</span>
           <span>
             {isVerified
@@ -275,29 +275,29 @@ export default function SchemeDetailPage() {
           <span aria-hidden="true">·</span>
           <span>{verifiedMinistry}</span>
           <span aria-hidden="true">·</span>
-          <span className="inline-flex items-center gap-1 font-medium text-[#0C1B29] tabular-nums">
+          <span className="inline-flex items-center gap-1 font-medium text-[#F4F7FA] tabular-nums">
             {isVerified && verifiedDate !== unverifiedText && !scheme.needs_reverification ? (
               <>
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#12736B]" aria-hidden="true" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#83B9E8]" aria-hidden="true" />
                 {ui.common.verified} {verifiedDate}
               </>
             ) : isVerified && scheme.needs_reverification ? (
               <>
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />
-                <span className="text-amber-800">
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
+                <span className="text-amber-200">
                   {ui.common.needsReverification} ({verifiedDate})
                 </span>
               </>
             ) : (
               <>
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
                 {unverifiedText}
               </>
             )}
           </span>
         </div>
 
-        <h1 className="text-2xl sm:text-3xl font-bold text-[#0C1B29] tracking-tight mb-4">
+        <h1 className="text-2xl sm:text-3xl font-bold text-[#F4F7FA] tracking-tight mb-4">
           {scheme.name}
         </h1>
 
@@ -319,27 +319,27 @@ export default function SchemeDetailPage() {
         )}
 
         {isVerified && scheme.needs_reverification && (
-          <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-xs sm:text-sm text-amber-950 mb-5 flex items-start gap-2.5">
-            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="rounded-lg bg-[#1F1B12] border border-amber-400/35 px-4 py-3 text-xs sm:text-sm text-amber-200 mb-5 flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
-              <strong>{ui.schemeDetail.reverificationFlag}</strong>{' '}
+              <strong className="text-amber-300">{ui.schemeDetail.reverificationFlag}</strong>{' '}
               {scheme.reverification_reason || ui.schemeDetail.reverificationFallback}
             </span>
           </div>
         )}
 
         {!isVerified && (
-          <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-xs sm:text-sm text-amber-950 mb-5 flex items-start gap-2.5">
-            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="rounded-lg bg-[#1F1B12] border border-amber-400/35 px-4 py-3 text-xs sm:text-sm text-amber-200 mb-5 flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{ui.schemeDetail.unverifiedWarning}</span>
           </div>
         )}
 
         <div className="mb-6">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#12736B] mb-1.5">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#83B9E8] mb-1.5">
             {ui.schemeDetail.schemeOverview}
           </h2>
-          <p className="text-base text-[#273642] leading-relaxed">{verifiedOverview}</p>
+          <p className="text-base text-[#A9BDCE] leading-relaxed">{verifiedOverview}</p>
         </div>
 
         {unavailableFieldsList && (
@@ -350,27 +350,27 @@ export default function SchemeDetailPage() {
         )}
 
         {/* Action Buttons */}
-        <div className="pt-5 border-t border-[#142B3B]/10 space-y-3">
+        <div className="pt-5 border-t border-[#29465B] space-y-3">
           <div className="flex flex-wrap items-center gap-3">
             {officialVisitUrl ? (
               <SafeExternalLink
                 href={officialVisitUrl}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#142B3B] hover:bg-[#0C1B29] text-white text-sm font-semibold transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#83B9E8] hover:bg-[#DCE6EF] text-[#071522] text-sm font-semibold shadow-[0_6px_18px_rgba(131,185,232,0.2)] transition-colors whitespace-nowrap"
               >
                 {ui.schemeDetail.visitOfficialWebsite}
                 <ExternalLink className="w-4 h-4" aria-hidden="true" />
               </SafeExternalLink>
             ) : (
-              <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#F0ECE1] border border-[#142B3B]/15 text-[#273642] text-sm font-semibold">
+              <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0B1D2B] border border-[#29465B] text-[#A9BDCE] text-sm font-semibold">
                 {ui.schemeDetail.officialWebsitePrefix} {unverifiedText}
               </span>
             )}
 
             <Link
               to="/eligibility"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#12736B] hover:bg-[#0E5D57] text-white text-sm font-semibold transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#102D46] hover:bg-[#173f61] border border-[#83B9E8]/40 text-[#F4F7FA] text-sm font-semibold transition-colors whitespace-nowrap"
             >
-              <ClipboardCheck className="w-4 h-4" aria-hidden="true" />
+              <ClipboardCheck className="w-4 h-4 text-[#83B9E8]" aria-hidden="true" />
               {ui.schemeDetail.findEligibility}
             </Link>
 
@@ -378,9 +378,9 @@ export default function SchemeDetailPage() {
               type="button"
               onClick={handleExplainInLanguage}
               disabled={aiLoading || !isVerified}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#D9F0EB] hover:bg-[#c5e8e0] text-[#0C1B29] text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0B1D2B] hover:bg-[#102D46] border border-[#29465B] hover:border-[#83B9E8]/55 text-[#F4F7FA] text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Languages className="w-4 h-4 text-[#12736B]" aria-hidden="true" />
+              <Languages className="w-4 h-4 text-[#83B9E8]" aria-hidden="true" />
               {aiLoading
                 ? `${ui.schemeDetail.translatingPrefix} ${language}...`
                 : `${ui.schemeDetail.explainSimplyPrefix} ${language}`}
@@ -388,34 +388,34 @@ export default function SchemeDetailPage() {
 
             <Link
               to="/schemes"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#142B3B]/20 text-[#0C1B29] hover:bg-[#F7F5EF] text-sm font-semibold transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#29465B] text-[#A9BDCE] hover:bg-[#0B1D2B] hover:text-[#F4F7FA] text-sm font-semibold transition-colors whitespace-nowrap"
             >
               <ArrowLeft className="w-4 h-4 rtl:rotate-180" aria-hidden="true" />
               {ui.common.backToSchemes}
             </Link>
           </div>
 
-          <p className="text-xs text-[#273642]/80">{ui.schemeDetail.nonProcessingNotice}</p>
+          <p className="text-xs text-[#A9BDCE]/80">{ui.schemeDetail.nonProcessingNotice}</p>
         </div>
       </article>
 
       {/* Optional Dynamic AI Translation / Simplification Panel */}
       {(aiLoading || aiError || aiExplanation) && (
-        <section className="bg-white rounded-xl border border-[#168C83]/40 p-6 sm:p-8">
-          <h2 className="text-lg font-bold text-[#0C1B29] mb-4">
+        <section className="bg-[#102333] rounded-xl border border-[#83B9E8]/45 shadow-[0_12px_32px_rgba(40,97,138,0.2)] p-6 sm:p-8">
+          <h2 className="text-lg font-bold text-[#F4F7FA] mb-4">
             {ui.schemeDetail.aiPanelHeadingPrefix} ({language})
           </h2>
           {aiLoading ? (
-            <p className="text-sm text-[#273642]">
+            <p className="text-sm text-[#A9BDCE]">
               {ui.schemeDetail.aiGeneratingPrefix} ({language})...
             </p>
           ) : aiError ? (
-            <div className="rounded-lg bg-red-50 border border-red-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <p className="text-sm text-red-900">{aiError}</p>
+            <div className="rounded-lg bg-[#24131A] border border-rose-400/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p className="text-sm text-rose-200">{aiError}</p>
               <button
                 type="button"
                 onClick={handleExplainInLanguage}
-                className="px-3.5 py-1.5 rounded-lg bg-[#142B3B] text-white text-xs font-semibold hover:bg-[#0C1B29] whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-3.5 py-1.5 rounded-lg bg-[#83B9E8] text-[#071522] text-xs font-semibold hover:bg-[#DCE6EF] whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {ui.schemeDetail.retryTranslation}
               </button>
@@ -429,21 +429,21 @@ export default function SchemeDetailPage() {
       {/* Structured Official Record Sections */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Purpose */}
-        <section className="bg-white rounded-xl border border-[#142B3B]/12 p-6">
-          <h2 className="text-lg font-semibold text-[#0C1B29] mb-3">
+        <section className="bg-[#102333] rounded-xl border border-[#29465B] shadow-[0_8px_24px_rgba(2,10,18,0.35)] p-6">
+          <h2 className="text-lg font-semibold text-[#F4F7FA] mb-3">
             {ui.schemeDetail.purposeTitle}
           </h2>
-          <p className="text-sm text-[#273642] leading-relaxed mb-4">
+          <p className="text-sm text-[#A9BDCE] leading-relaxed mb-4">
             {verifiedPurpose}
           </p>
-          <div className="pt-4 border-t border-[#142B3B]/10 text-xs space-y-1.5">
+          <div className="pt-4 border-t border-[#29465B] text-xs space-y-1.5">
             <p>
-              <strong className="text-[#0C1B29]">{ui.schemeDetail.targetAudienceLabel}</strong>{' '}
-              <span className="text-[#273642]">{verifiedTargetAudience}</span>
+              <strong className="text-[#F4F7FA]">{ui.schemeDetail.targetAudienceLabel}</strong>{' '}
+              <span className="text-[#A9BDCE]">{verifiedTargetAudience}</span>
             </p>
             <p>
-              <strong className="text-[#0C1B29]">{ui.schemeDetail.coverageAreaLabel}</strong>{' '}
-              <span className="text-[#273642]">{verifiedState}</span>
+              <strong className="text-[#F4F7FA]">{ui.schemeDetail.coverageAreaLabel}</strong>{' '}
+              <span className="text-[#A9BDCE]">{verifiedState}</span>
             </p>
             <p>
               <strong className="text-[#0C1B29]">{ui.schemeDetail.availableLanguagesLabel}</strong>{' '}
@@ -453,49 +453,49 @@ export default function SchemeDetailPage() {
         </section>
 
         {/* Benefits */}
-        <section className="bg-white rounded-xl border border-[#142B3B]/12 p-6">
-          <h2 className="text-lg font-semibold text-[#0C1B29] mb-3">
+        <section className="bg-[#102333] rounded-xl border border-[#29465B] shadow-[0_8px_24px_rgba(2,10,18,0.35)] p-6">
+          <h2 className="text-lg font-semibold text-[#F4F7FA] mb-3">
             {ui.schemeDetail.benefitsTitle}
           </h2>
           {verifiedBenefits ? (
-            <ul className="list-disc ps-5 space-y-2 text-sm text-[#273642] leading-relaxed">
+            <ul className="list-disc ps-5 space-y-2 text-sm text-[#A9BDCE] leading-relaxed">
               {verifiedBenefits.map((item, idx) => (
                 <li key={idx}>{item}</li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-[#273642] italic">{unverifiedText}</p>
+            <p className="text-sm text-[#A9BDCE] italic">{unverifiedText}</p>
           )}
         </section>
 
         {/* Eligibility */}
-        <section className="bg-white rounded-xl border border-[#142B3B]/12 p-6">
-          <h2 className="text-lg font-semibold text-[#0C1B29] mb-3">
+        <section className="bg-[#102333] rounded-xl border border-[#29465B] shadow-[0_8px_24px_rgba(2,10,18,0.35)] p-6">
+          <h2 className="text-lg font-semibold text-[#F4F7FA] mb-3">
             {ui.schemeDetail.eligibilityTitle}
           </h2>
           {verifiedEligibility ? (
-            <ul className="list-disc ps-5 space-y-2 text-sm text-[#273642] leading-relaxed">
+            <ul className="list-disc ps-5 space-y-2 text-sm text-[#A9BDCE] leading-relaxed">
               {verifiedEligibility.map((item, idx) => (
                 <li key={idx}>{item}</li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-[#273642] italic">{unverifiedText}</p>
+            <p className="text-sm text-[#A9BDCE] italic">{unverifiedText}</p>
           )}
         </section>
 
         {/* Required Documents & Interactive Checklist */}
-        <section className="bg-white rounded-xl border border-[#142B3B]/12 p-6 flex flex-col justify-between">
+        <section className="bg-[#102333] rounded-xl border border-[#29465B] shadow-[0_8px_24px_rgba(2,10,18,0.35)] p-6 flex flex-col justify-between">
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <h2 className="text-lg font-semibold text-[#0C1B29]">
+              <h2 className="text-lg font-semibold text-[#F4F7FA]">
                 {ui.schemeDetail.documentsTitle}
               </h2>
               {verifiedDocuments && completedDocs > 0 && (
                 <button
                   type="button"
                   onClick={handleResetChecklist}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#12736B] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#83B9E8] hover:text-[#DCE6EF] hover:underline cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" aria-hidden="true" />
                   {ui.common.reset}
@@ -506,16 +506,16 @@ export default function SchemeDetailPage() {
             {verifiedDocuments ? (
               <>
                 <div className="mb-4">
-                  <div className="flex items-center justify-between text-xs text-[#273642] mb-1.5 tabular-nums">
+                  <div className="flex items-center justify-between text-xs text-[#A9BDCE] mb-1.5 tabular-nums">
                     <span>{ui.schemeDetail.documentsSubtitle}</span>
-                    <span className="font-semibold text-[#0C1B29]">
+                    <span className="font-semibold text-[#F4F7FA]">
                       {completedDocs} {ui.schemeDetail.ofWord} {totalDocs}{' '}
                       {ui.schemeDetail.completedWord} ({checklistPercent}%)
                     </span>
                   </div>
-                  <div className="h-2 w-full rounded-full bg-[#D9F0EB] overflow-hidden">
+                  <div className="h-2 w-full rounded-full bg-[#0B1D2B] overflow-hidden border border-[#29465B]">
                     <div
-                      className="h-full bg-[#168C83] transition-all duration-300"
+                      className="h-full bg-gradient-to-r from-[#28618A] to-[#83B9E8] transition-all duration-300"
                       style={{ width: `${checklistPercent}%` }}
                     />
                   </div>
@@ -529,8 +529,8 @@ export default function SchemeDetailPage() {
                         <label
                           className={`flex items-start gap-3 p-3 rounded-lg border text-sm cursor-pointer transition-colors ${
                             isChecked
-                              ? 'bg-[#D9F0EB]/55 border-[#168C83]/45 text-[#0C1B29]'
-                              : 'bg-[#F7F5EF] border-[#142B3B]/10 text-[#273642] hover:border-[#168C83]/45'
+                              ? 'bg-[#102D46]/80 border-[#83B9E8]/55 text-[#F4F7FA]'
+                              : 'bg-[#0B1D2B] border-[#29465B] text-[#A9BDCE] hover:border-[#83B9E8]/50 hover:text-[#F4F7FA]'
                           }`}
                         >
                           <input
@@ -541,18 +541,18 @@ export default function SchemeDetailPage() {
                           />
                           {isChecked ? (
                             <CheckSquare
-                              className="w-4 h-4 text-[#12736B] shrink-0 mt-0.5"
+                              className="w-4 h-4 text-[#83B9E8] shrink-0 mt-0.5"
                               aria-hidden="true"
                             />
                           ) : (
                             <Square
-                              className="w-4 h-4 text-[#273642]/55 shrink-0 mt-0.5"
+                              className="w-4 h-4 text-[#A9BDCE]/60 shrink-0 mt-0.5"
                               aria-hidden="true"
                             />
                           )}
                           <span
                             className={`leading-relaxed ${
-                              isChecked ? 'line-through text-[#273642]/75' : ''
+                              isChecked ? 'line-through text-[#A9BDCE]/75' : ''
                             }`}
                           >
                             {doc}
@@ -564,42 +564,42 @@ export default function SchemeDetailPage() {
                 </ul>
               </>
             ) : (
-              <p className="text-sm text-[#273642] italic">{unverifiedText}</p>
+              <p className="text-sm text-[#A9BDCE] italic">{unverifiedText}</p>
             )}
           </div>
 
-          <p className="mt-4 pt-3 border-t border-[#142B3B]/10 text-[11px] text-[#273642]/75">
+          <p className="mt-4 pt-3 border-t border-[#29465B] text-[11px] text-[#A9BDCE]/80">
             {ui.schemeDetail.checklistNote}
           </p>
         </section>
       </div>
 
       {/* Application Process */}
-      <section className="bg-white rounded-xl border border-[#142B3B]/12 p-6 sm:p-8">
-        <h2 className="text-lg font-semibold text-[#0C1B29] mb-4">
+      <section className="bg-[#102333] rounded-xl border border-[#29465B] shadow-[0_8px_24px_rgba(2,10,18,0.35)] p-6 sm:p-8">
+        <h2 className="text-lg font-semibold text-[#F4F7FA] mb-4">
           {ui.schemeDetail.applicationProcessTitle}
         </h2>
         {verifiedSteps ? (
-          <ol className="list-decimal ps-5 space-y-2.5 text-sm text-[#273642] leading-relaxed">
+          <ol className="list-decimal ps-5 space-y-2.5 text-sm text-[#A9BDCE] leading-relaxed">
             {verifiedSteps.map((step, idx) => (
               <li key={idx}>{step}</li>
             ))}
           </ol>
         ) : (
-          <p className="text-sm text-[#273642] italic">{unverifiedText}</p>
+          <p className="text-sm text-[#A9BDCE] italic">{unverifiedText}</p>
         )}
       </section>
 
       {/* Official Links, Last Verified Date & Disclaimer */}
-      <section className="rounded-xl bg-[#F0ECE1] border border-[#142B3B]/12 p-6 text-xs sm:text-sm text-[#273642] space-y-2.5 leading-relaxed">
+      <section className="rounded-xl bg-[#0B1D2B] border border-[#29465B] p-6 text-xs sm:text-sm text-[#A9BDCE] space-y-2.5 leading-relaxed">
         <p>
-          <strong className="text-[#0C1B29]">
+          <strong className="text-[#F4F7FA]">
             {ui.schemeDetail.officialApplicationWebsite}
           </strong>{' '}
           {verifiedAppUrl ? (
             <SafeExternalLink
               href={verifiedAppUrl}
-              className="text-[#12736B] font-medium hover:underline break-all"
+              className="text-[#83B9E8] font-medium hover:text-[#DCE6EF] hover:underline break-all"
             >
               <span dir="ltr">{verifiedAppUrl}</span>
             </SafeExternalLink>
@@ -609,13 +609,13 @@ export default function SchemeDetailPage() {
         </p>
 
         <p>
-          <strong className="text-[#0C1B29]">
+          <strong className="text-[#F4F7FA]">
             {ui.schemeDetail.officialInformationSource}
           </strong>{' '}
           {verifiedSourceUrl ? (
             <SafeExternalLink
               href={verifiedSourceUrl}
-              className="text-[#12736B] font-medium hover:underline break-all"
+              className="text-[#83B9E8] font-medium hover:text-[#DCE6EF] hover:underline break-all"
             >
               <span dir="ltr">{verifiedSourceUrl}</span>
             </SafeExternalLink>
@@ -625,12 +625,12 @@ export default function SchemeDetailPage() {
         </p>
 
         <p className="tabular-nums">
-          <strong className="text-[#0C1B29]">{ui.schemeDetail.lastVerifiedDate}</strong>{' '}
+          <strong className="text-[#F4F7FA]">{ui.schemeDetail.lastVerifiedDate}</strong>{' '}
           {verifiedDate}
         </p>
 
-        <p className="pt-2 border-t border-[#142B3B]/10 text-xs">
-          <strong className="text-[#0C1B29]">{ui.schemeDetail.importantNoticeLabel}</strong>{' '}
+        <p className="pt-2 border-t border-[#29465B] text-xs">
+          <strong className="text-[#F4F7FA]">{ui.schemeDetail.importantNoticeLabel}</strong>{' '}
           {ui.schemeDetail.importantNoticeText}
         </p>
       </section>
