@@ -167,9 +167,137 @@ export async function getSchemeBySlug(slug: string): Promise<SchemeRecord | unde
   return all.find((scheme) => scheme.slug === slug);
 }
 
+const MULTILINGUAL_STEMS: Array<{ stems: string[]; mapped: string[] }> = [
+  {
+    stems: [
+      'छात्रवृत्त', 'शिष्यवृत्त', 'शिक्षा', 'शिक्षण', 'विद्यार्थ', 'कॉलेज', 'स्कूल', 'पढ़ाई',
+      'বৃত্তি', 'শিক্ষা', 'ছাত্র', 'জলপানি', 'কলেজ',
+      'શિષ્યવૃત્તિ', 'શિક્ષણ', 'વિદ્યાર્થી',
+      'உதவித்தொகை', 'கல்வி', 'மாணவர்', 'கல்லூரி',
+      'ఉపకారవేతనం', 'విద్య', 'విద్యార్థి',
+      'ವಿದ್ಯಾರ್ಥಿವೇತನ', 'ಶಿಕ್ಷಣ', 'ವಿದ್ಯಾರ್ಥಿ',
+      'സ്കോളർഷിപ്പ്', 'വിദ്യാഭ്യാസം', 'വിദ്യാർത്ഥി',
+      'ବୃତ୍ତି', 'ଶିକ୍ଷା', 'ଛାତ୍ର',
+      'ਵਜ਼ੀਫ਼ਾ', 'ਸਿੱਖਿਆ', 'ਵਿਦਿਆਰਥੀ',
+      'وظیفہ', 'تعلیم', 'طالب', 'طلبہ', 'اسکالرشپ', 'سکالرشپ', 'کالج',
+      'ᱥᱮᱪᱮᱫ', 'ᱯᱟᱹᱴᱷᱩᱣᱟᱹ',
+    ],
+    mapped: ['education', 'scholarship', 'student', 'college', 'school', 'nsp', 'mahadbt'],
+  },
+  {
+    stems: [
+      'किसान', 'शेतकर', 'कृषि', 'शेती', 'फसल', 'खेत',
+      'কৃষক', 'কৃষি', 'খেতি', 'খেতিয়ক',
+      'ખેડૂત', 'કૃષિ',
+      'விவசாயி', 'வேளாண்மை',
+      'రైతు', 'వ్యవసాయం',
+      'ರೈತ', 'ಕೃಷಿ',
+      'കർഷക', 'കൃഷി',
+      'କୃଷକ', 'କୃଷି',
+      'ਕਿਸਾਨ', 'ਖੇਤੀਬਾੜੀ',
+      'کسان', 'زراعت', 'کاشتکار',
+      'ᱪᱟᱹᱥᱤ',
+    ],
+    mapped: ['agriculture', 'farmer', 'kisan', 'landholding', 'rural'],
+  },
+  {
+    stems: [
+      'आवास', 'घरकुल', 'मकान', 'घर',
+      'গৃহ', 'আবাস', 'বাড়ি',
+      'ઘર', 'આવાસ',
+      'வீடு', 'குடியிருப்பு',
+      'ఇల్లు', 'గృహ',
+      'ಮನೆ', 'ವಸತಿ',
+      'വീട്', 'ഭവന',
+      'ଘର', 'ଆବାସ',
+      'ਘਰ', 'ਹਾਊਸਿੰਗ',
+      'مکان', 'گھر', 'رہائش', 'ہاؤسنگ',
+      'ᱚᱲᱟᱜ',
+    ],
+    mapped: ['housing', 'awas', 'pmay', 'pucca', 'home', 'house'],
+  },
+  {
+    stems: [
+      'महिला', 'स्त्री', 'बेटी', 'मातृ', 'गर्भवती', 'मुलगी', 'नारी',
+      'নারী', 'মহিলা', 'কন্যা', 'গর্ভবতী',
+      'મહિલા', 'દીકરી', 'સગર્ભા',
+      'பெண்கள்', 'மகளிர்', 'கர்ப்பிணி',
+      'మహిళ', 'బాలిక',
+      'ಮಹಿಳೆ', 'ಗರ್ಭಿಣಿ',
+      'സ്ത്രീ', 'വനിത', 'മകൾ',
+      'ମହିଳା', 'ନାରୀ',
+      'ਔਰਤ', 'ਮਹਿਲਾ',
+      'خواتین', 'عورت', 'لڑکی', 'حاملہ', 'زنان',
+      'ᱛᱤᱨᱞᱟᱹ',
+    ],
+    mapped: ['women', 'woman', 'girl', 'matru', 'sukanya', 'maternity', 'stand-up'],
+  },
+  {
+    stems: [
+      'स्वास्थ्य', 'आरोग्य', 'चिकित्सा', 'अस्पताल', 'बीमा', 'दवा',
+      'স্বাস্থ্য', 'চিকিৎসা', 'হাসপাতাল',
+      'આરોગ્ય', 'તબીબી', 'હોસ્પિટલ',
+      'சுகாதாரம்', 'மருத்துவ', 'மருத்துவமனை',
+      'ఆరోగ్య', 'వైద్య', 'ఆసుపత్రి',
+      'ಆರೋಗ್ಯ', 'ವೈದ್ಯಕೀಯ', 'ಆಸ್ಪತ್ರೆ',
+      'ആരോഗ്യം', 'ചികിത്സ', 'ആശുപത്രി',
+      'ସ୍ୱାସ୍ଥ୍ୟ', 'ଚିକିତ୍ସା',
+      'ਸਿਹਤ', 'ਮੈਡੀਕਲ', 'ਹਸਪਤਾਲ',
+      'صحت', 'طبی', 'علاج', 'ہسپتال',
+    ],
+    mapped: ['healthcare', 'hospital', 'ayushman', 'pmjay', 'medical'],
+  },
+  {
+    stems: [
+      'व्यापार', 'व्यवसाय', 'ऋण', 'कर्ज', 'लोन', 'उद्यम', 'दुकान',
+      'ব্যবসা', 'ঋণ', 'উদ্যোগ',
+      'વ્યવસાય', 'લોન', 'ધિરાણ',
+      'வணிகம்', 'கடன்', 'தொழில்',
+      'వ్యాపారం', 'రుణం',
+      'ವ್ಯಾಪಾರ', 'ಸಾಲ', 'ಉದ್ಯಮ',
+      'വ്യാപാരം', 'വായ്പ', 'സംരംഭം',
+      'ବ୍ୟବସାୟ', 'ଋଣ',
+      'ਕਾਰੋਬਾਰ', 'ਕਰਜ਼ਾ',
+      'کاروبار', 'قرض', 'تجارت',
+    ],
+    mapped: ['business', 'mudra', 'loan', 'entrepreneur', 'vendor', 'svanidhi', 'stand-up'],
+  },
+  {
+    stems: [
+      'रोजगार', 'नौकरी', 'करियर', 'बेरोजगार',
+      'কর্মসংস্থান', 'চাকরি',
+      'રોજગાર', 'નોકરી',
+      'வேலை', 'வேலைவாய்ப்பு',
+      'ఉపాధి', 'ఉద్యోగం',
+      'ಉದ್ಯೋಗ', 'ಕೆಲಸ',
+      'തൊഴിൽ', 'ജോലി',
+      'ନିଯୁକ୍ତି', 'ରୋଜଗାର',
+      'ਰੁਜ਼ਗਾਰ', 'ਨੌਕਰੀ',
+      'روزگار', 'ملازمت', 'نوکری',
+    ],
+    mapped: ['employment', 'job', 'career', 'ncs', 'unemployed'],
+  },
+  {
+    stems: [
+      'पेंशन', 'पेन्शन', 'वृद्ध', 'कल्याण',
+      'পেনশন', 'পেন্সন',
+      'પેન્શન',
+      'ஓய்வூதியம்',
+      'పెన్షన్', 'పింఛను',
+      'ಪಿಂಚಣಿ',
+      'പെൻഷൻ',
+      'ପେନସନ',
+      'ਪੈਨਸ਼ਨ',
+      'پنشن', 'پینشن',
+    ],
+    mapped: ['pension', 'apy', 'atal', 'social welfare', 'retirement'],
+  },
+];
+
 /**
  * Retrieves the most relevant verified scheme records for a natural-language user question
- * before generating an AI response. Falls back to all verified schemes for broad queries.
+ * in English or any scheduled Indian language before generating an AI response.
+ * Falls back to all verified schemes for broad or unrecognized-script queries.
  */
 export async function retrieveRelevantVerifiedSchemes(
   query: string,
@@ -178,9 +306,9 @@ export async function retrieveRelevantVerifiedSchemes(
   const verified = await getVerifiedSchemes();
   const q = query.toLowerCase();
   const tokens = q
-    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .split(/\s+/)
-    .filter((w) => w.length >= 3);
+    .filter((w) => w.length >= 2);
 
   const synonymMap: Record<string, string[]> = {
     scholarship: ['education', 'student', 'college', 'school', 'mahadbt', 'nsp'],
@@ -209,6 +337,12 @@ export async function retrieveRelevantVerifiedSchemes(
     const mapped = synonymMap[t];
     if (mapped) {
       for (const m of mapped) expandedTerms.add(m);
+    }
+  }
+
+  for (const entry of MULTILINGUAL_STEMS) {
+    if (entry.stems.some((stem) => q.includes(stem))) {
+      for (const m of entry.mapped) expandedTerms.add(m);
     }
   }
 

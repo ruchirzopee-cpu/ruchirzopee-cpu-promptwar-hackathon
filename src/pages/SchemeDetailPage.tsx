@@ -17,8 +17,6 @@ import { useLanguage } from '../hooks/useLanguage';
 import { explainScheme, fetchSchemeBySlug } from '../services/api';
 import type { SchemeRecord, StructuredAIResponse } from '../types/scheme';
 
-const UNVERIFIED_TEXT = 'Information not verified';
-
 function hasText(value?: string | null): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
@@ -71,7 +69,7 @@ function saveChecklist(slug: string, state: Record<string, boolean>) {
 
 export default function SchemeDetailPage() {
   const { slug } = useParams<{ slug: string }>();
-  const { language } = useLanguage();
+  const { language, ui } = useLanguage();
 
   const [scheme, setScheme] = useState<SchemeRecord | null>(null);
   const [loading, setLoading] = useState(true);
@@ -83,6 +81,8 @@ export default function SchemeDetailPage() {
     useState<StructuredAIResponse | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState('');
+
+  const unverifiedText = ui.common.infoNotVerified;
 
   useEffect(() => {
     if (!slug) return;
@@ -102,7 +102,7 @@ export default function SchemeDetailPage() {
       })
       .catch((err) => {
         if (active) {
-          setError(err instanceof Error ? err.message : 'Unable to load scheme.');
+          setError(err instanceof Error ? err.message : ui.schemeDetail.notFoundDesc);
           setLoading(false);
         }
       });
@@ -158,16 +158,18 @@ export default function SchemeDetailPage() {
     return (
       <div className="max-w-[1050px] mx-auto px-4 sm:px-6 py-12">
         <div className="bg-white rounded-xl border border-[#142B3B]/12 p-8 text-center">
-          <h1 className="text-xl font-bold text-[#0C1B29]">Scheme Not Found</h1>
+          <h1 className="text-xl font-bold text-[#0C1B29]">
+            {ui.schemeDetail.notFoundTitle}
+          </h1>
           <p className="text-sm text-[#273642] mt-2">
-            {error || 'The requested scheme record could not be located.'}
+            {error || ui.schemeDetail.notFoundDesc}
           </p>
           <Link
             to="/schemes"
             className="inline-flex items-center gap-2 mt-5 px-4 py-2 rounded-lg bg-[#142B3B] text-white text-sm font-semibold"
           >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            Back to Schemes
+            <ArrowLeft className="w-4 h-4 rtl:rotate-180" aria-hidden="true" />
+            {ui.common.backToSchemes}
           </Link>
         </div>
       </div>
@@ -177,25 +179,27 @@ export default function SchemeDetailPage() {
   const isVerified = scheme.verification_status === 'verified';
 
   const verifiedCategory =
-    isVerified && hasText(scheme.category) ? scheme.category : UNVERIFIED_TEXT;
+    isVerified && hasText(scheme.category)
+      ? ui.categories[scheme.category as keyof typeof ui.categories] || scheme.category
+      : unverifiedText;
   const verifiedMinistry =
     isVerified && hasText(scheme.ministry_or_department)
       ? scheme.ministry_or_department
-      : UNVERIFIED_TEXT;
+      : unverifiedText;
   const verifiedDate =
     isVerified && hasText(scheme.last_verified_at)
       ? scheme.last_verified_at
-      : UNVERIFIED_TEXT;
+      : unverifiedText;
   const verifiedOverview =
-    isVerified && hasText(scheme.description) ? scheme.description : UNVERIFIED_TEXT;
+    isVerified && hasText(scheme.description) ? scheme.description : unverifiedText;
   const verifiedPurpose =
-    isVerified && hasText(scheme.purpose) ? scheme.purpose : UNVERIFIED_TEXT;
+    isVerified && hasText(scheme.purpose) ? scheme.purpose : unverifiedText;
   const verifiedTargetAudience =
     isVerified && hasText(scheme.target_audience)
       ? scheme.target_audience
-      : UNVERIFIED_TEXT;
+      : unverifiedText;
   const verifiedState =
-    isVerified && hasText(scheme.state) ? scheme.state : UNVERIFIED_TEXT;
+    isVerified && hasText(scheme.state) ? scheme.state : unverifiedText;
 
   const verifiedBenefits =
     isVerified && hasItems(scheme.benefits)
@@ -239,8 +243,8 @@ export default function SchemeDetailPage() {
           to="/schemes"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-[#12736B] hover:underline"
         >
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          Back to Schemes
+          <ArrowLeft className="w-4 h-4 rtl:rotate-180" aria-hidden="true" />
+          {ui.common.backToSchemes}
         </Link>
       </div>
 
@@ -252,30 +256,30 @@ export default function SchemeDetailPage() {
           <span>
             {isVerified
               ? scheme.government_level === 'Central'
-                ? 'Central Government'
-                : `State Government (${verifiedState})`
-              : UNVERIFIED_TEXT}
+                ? ui.common.centralGovernment
+                : `${ui.common.stateGovernment} (${verifiedState})`
+              : unverifiedText}
           </span>
           <span aria-hidden="true">·</span>
           <span>{verifiedMinistry}</span>
           <span aria-hidden="true">·</span>
           <span className="inline-flex items-center gap-1 font-medium text-[#0C1B29] tabular-nums">
-            {isVerified && verifiedDate !== UNVERIFIED_TEXT && !scheme.needs_reverification ? (
+            {isVerified && verifiedDate !== unverifiedText && !scheme.needs_reverification ? (
               <>
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#12736B]" aria-hidden="true" />
-                Verified {verifiedDate}
+                {ui.common.verified} {verifiedDate}
               </>
             ) : isVerified && scheme.needs_reverification ? (
               <>
                 <AlertTriangle className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />
                 <span className="text-amber-800">
-                  Needs Re-verification ({verifiedDate})
+                  {ui.common.needsReverification} ({verifiedDate})
                 </span>
               </>
             ) : (
               <>
                 <AlertTriangle className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />
-                {UNVERIFIED_TEXT}
+                {unverifiedText}
               </>
             )}
           </span>
@@ -289,9 +293,8 @@ export default function SchemeDetailPage() {
           <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-xs sm:text-sm text-amber-950 mb-5 flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
-              <strong>Flagged for Re-verification:</strong>{' '}
-              {scheme.reverification_reason ||
-                'This record may be outdated. Please verify current eligibility criteria and benefits directly on the official government website.'}
+              <strong>{ui.schemeDetail.reverificationFlag}</strong>{' '}
+              {scheme.reverification_reason || ui.schemeDetail.reverificationFallback}
             </span>
           </div>
         )}
@@ -299,19 +302,15 @@ export default function SchemeDetailPage() {
         {!isVerified && (
           <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-xs sm:text-sm text-amber-950 mb-5 flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
-            <span>
-              This record is marked unverified. SchemeSaathi only displays verified official details and labels unverified fields as &ldquo;{UNVERIFIED_TEXT}&rdquo;.
-            </span>
+            <span>{ui.schemeDetail.unverifiedWarning}</span>
           </div>
         )}
 
         <div className="mb-6">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-[#12736B] mb-1.5">
-            Scheme Overview
+            {ui.schemeDetail.schemeOverview}
           </h2>
-          <p className="text-base text-[#273642] leading-relaxed">
-            {verifiedOverview}
-          </p>
+          <p className="text-base text-[#273642] leading-relaxed">{verifiedOverview}</p>
         </div>
 
         {/* Action Buttons */}
@@ -322,12 +321,12 @@ export default function SchemeDetailPage() {
                 href={officialVisitUrl}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#142B3B] hover:bg-[#0C1B29] text-white text-sm font-semibold transition-colors whitespace-nowrap"
               >
-                Visit Official Website
+                {ui.schemeDetail.visitOfficialWebsite}
                 <ExternalLink className="w-4 h-4" aria-hidden="true" />
               </SafeExternalLink>
             ) : (
               <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#F0ECE1] border border-[#142B3B]/15 text-[#273642] text-sm font-semibold">
-                Official Website: {UNVERIFIED_TEXT}
+                {ui.schemeDetail.officialWebsitePrefix} {unverifiedText}
               </span>
             )}
 
@@ -336,7 +335,7 @@ export default function SchemeDetailPage() {
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#12736B] hover:bg-[#0E5D57] text-white text-sm font-semibold transition-colors whitespace-nowrap"
             >
               <ClipboardCheck className="w-4 h-4" aria-hidden="true" />
-              Find Eligibility
+              {ui.schemeDetail.findEligibility}
             </Link>
 
             <button
@@ -347,22 +346,20 @@ export default function SchemeDetailPage() {
             >
               <Languages className="w-4 h-4 text-[#12736B]" aria-hidden="true" />
               {aiLoading
-                ? `Translating to ${language}...`
-                : `Explain Simply in ${language}`}
+                ? `${ui.schemeDetail.translatingPrefix} ${language}...`
+                : `${ui.schemeDetail.explainSimplyPrefix} ${language}`}
             </button>
 
             <Link
               to="/schemes"
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#142B3B]/20 text-[#0C1B29] hover:bg-[#F7F5EF] text-sm font-semibold transition-colors whitespace-nowrap"
             >
-              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-              Back to Schemes
+              <ArrowLeft className="w-4 h-4 rtl:rotate-180" aria-hidden="true" />
+              {ui.common.backToSchemes}
             </Link>
           </div>
 
-          <p className="text-xs text-[#273642]/80">
-            SchemeSaathi provides verified scheme guidance only and <strong>does not submit or process government applications</strong>. Apply directly on the official government website above.
-          </p>
+          <p className="text-xs text-[#273642]/80">{ui.schemeDetail.nonProcessingNotice}</p>
         </div>
       </article>
 
@@ -370,11 +367,11 @@ export default function SchemeDetailPage() {
       {(aiLoading || aiError || aiExplanation) && (
         <section className="bg-white rounded-xl border border-[#168C83]/40 p-6 sm:p-8">
           <h2 className="text-lg font-bold text-[#0C1B29] mb-4">
-            AI Plain-Language Explanation ({language})
+            {ui.schemeDetail.aiPanelHeadingPrefix} ({language})
           </h2>
           {aiLoading ? (
             <p className="text-sm text-[#273642]">
-              Generating simplified explanation in {language} while preserving official scheme names and portal links...
+              {ui.schemeDetail.aiGeneratingPrefix} ({language})...
             </p>
           ) : aiError ? (
             <div className="rounded-lg bg-red-50 border border-red-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -384,7 +381,7 @@ export default function SchemeDetailPage() {
                 onClick={handleExplainInLanguage}
                 className="px-3.5 py-1.5 rounded-lg bg-[#142B3B] text-white text-xs font-semibold hover:bg-[#0C1B29] whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Retry Translation
+                {ui.schemeDetail.retryTranslation}
               </button>
             </div>
           ) : aiExplanation ? (
@@ -398,18 +395,18 @@ export default function SchemeDetailPage() {
         {/* Purpose */}
         <section className="bg-white rounded-xl border border-[#142B3B]/12 p-6">
           <h2 className="text-lg font-semibold text-[#0C1B29] mb-3">
-            Purpose of the Scheme
+            {ui.schemeDetail.purposeTitle}
           </h2>
           <p className="text-sm text-[#273642] leading-relaxed mb-4">
             {verifiedPurpose}
           </p>
           <div className="pt-4 border-t border-[#142B3B]/10 text-xs space-y-1.5">
             <p>
-              <strong className="text-[#0C1B29]">Target Audience:</strong>{' '}
+              <strong className="text-[#0C1B29]">{ui.schemeDetail.targetAudienceLabel}</strong>{' '}
               <span className="text-[#273642]">{verifiedTargetAudience}</span>
             </p>
             <p>
-              <strong className="text-[#0C1B29]">Coverage Area:</strong>{' '}
+              <strong className="text-[#0C1B29]">{ui.schemeDetail.coverageAreaLabel}</strong>{' '}
               <span className="text-[#273642]">{verifiedState}</span>
             </p>
           </div>
@@ -418,7 +415,7 @@ export default function SchemeDetailPage() {
         {/* Benefits */}
         <section className="bg-white rounded-xl border border-[#142B3B]/12 p-6">
           <h2 className="text-lg font-semibold text-[#0C1B29] mb-3">
-            Available Benefits
+            {ui.schemeDetail.benefitsTitle}
           </h2>
           {verifiedBenefits ? (
             <ul className="list-disc ps-5 space-y-2 text-sm text-[#273642] leading-relaxed">
@@ -427,14 +424,14 @@ export default function SchemeDetailPage() {
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-[#273642] italic">{UNVERIFIED_TEXT}</p>
+            <p className="text-sm text-[#273642] italic">{unverifiedText}</p>
           )}
         </section>
 
         {/* Eligibility */}
         <section className="bg-white rounded-xl border border-[#142B3B]/12 p-6">
           <h2 className="text-lg font-semibold text-[#0C1B29] mb-3">
-            Eligibility Conditions
+            {ui.schemeDetail.eligibilityTitle}
           </h2>
           {verifiedEligibility ? (
             <ul className="list-disc ps-5 space-y-2 text-sm text-[#273642] leading-relaxed">
@@ -443,7 +440,7 @@ export default function SchemeDetailPage() {
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-[#273642] italic">{UNVERIFIED_TEXT}</p>
+            <p className="text-sm text-[#273642] italic">{unverifiedText}</p>
           )}
         </section>
 
@@ -452,7 +449,7 @@ export default function SchemeDetailPage() {
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h2 className="text-lg font-semibold text-[#0C1B29]">
-                Required Documents Checklist
+                {ui.schemeDetail.documentsTitle}
               </h2>
               {verifiedDocuments && completedDocs > 0 && (
                 <button
@@ -461,7 +458,7 @@ export default function SchemeDetailPage() {
                   className="inline-flex items-center gap-1 text-xs font-semibold text-[#12736B] hover:underline cursor-pointer"
                 >
                   <RotateCcw className="w-3 h-3" aria-hidden="true" />
-                  Reset
+                  {ui.common.reset}
                 </button>
               )}
             </div>
@@ -470,9 +467,10 @@ export default function SchemeDetailPage() {
               <>
                 <div className="mb-4">
                   <div className="flex items-center justify-between text-xs text-[#273642] mb-1.5 tabular-nums">
-                    <span>Mark documents as you prepare them</span>
+                    <span>{ui.schemeDetail.documentsSubtitle}</span>
                     <span className="font-semibold text-[#0C1B29]">
-                      {completedDocs} of {totalDocs} completed ({checklistPercent}%)
+                      {completedDocs} {ui.schemeDetail.ofWord} {totalDocs}{' '}
+                      {ui.schemeDetail.completedWord} ({checklistPercent}%)
                     </span>
                   </div>
                   <div className="h-2 w-full rounded-full bg-[#D9F0EB] overflow-hidden">
@@ -526,12 +524,12 @@ export default function SchemeDetailPage() {
                 </ul>
               </>
             ) : (
-              <p className="text-sm text-[#273642] italic">{UNVERIFIED_TEXT}</p>
+              <p className="text-sm text-[#273642] italic">{unverifiedText}</p>
             )}
           </div>
 
           <p className="mt-4 pt-3 border-t border-[#142B3B]/10 text-[11px] text-[#273642]/75">
-            Checklist progress is saved locally in your browser only. Do not upload or enter document numbers on SchemeSaathi.
+            {ui.schemeDetail.checklistNote}
           </p>
         </section>
       </div>
@@ -539,7 +537,7 @@ export default function SchemeDetailPage() {
       {/* Application Process */}
       <section className="bg-white rounded-xl border border-[#142B3B]/12 p-6 sm:p-8">
         <h2 className="text-lg font-semibold text-[#0C1B29] mb-4">
-          Application Process
+          {ui.schemeDetail.applicationProcessTitle}
         </h2>
         {verifiedSteps ? (
           <ol className="list-decimal ps-5 space-y-2.5 text-sm text-[#273642] leading-relaxed">
@@ -548,47 +546,52 @@ export default function SchemeDetailPage() {
             ))}
           </ol>
         ) : (
-          <p className="text-sm text-[#273642] italic">{UNVERIFIED_TEXT}</p>
+          <p className="text-sm text-[#273642] italic">{unverifiedText}</p>
         )}
       </section>
 
       {/* Official Links, Last Verified Date & Disclaimer */}
       <section className="rounded-xl bg-[#F0ECE1] border border-[#142B3B]/12 p-6 text-xs sm:text-sm text-[#273642] space-y-2.5 leading-relaxed">
         <p>
-          <strong className="text-[#0C1B29]">Official Application Website:</strong>{' '}
+          <strong className="text-[#0C1B29]">
+            {ui.schemeDetail.officialApplicationWebsite}
+          </strong>{' '}
           {verifiedAppUrl ? (
             <SafeExternalLink
               href={verifiedAppUrl}
               className="text-[#12736B] font-medium hover:underline break-all"
             >
-              {verifiedAppUrl}
+              <span dir="ltr">{verifiedAppUrl}</span>
             </SafeExternalLink>
           ) : (
-            <span className="italic">{UNVERIFIED_TEXT}</span>
+            <span className="italic">{unverifiedText}</span>
           )}
         </p>
 
         <p>
-          <strong className="text-[#0C1B29]">Official Information Source:</strong>{' '}
+          <strong className="text-[#0C1B29]">
+            {ui.schemeDetail.officialInformationSource}
+          </strong>{' '}
           {verifiedSourceUrl ? (
             <SafeExternalLink
               href={verifiedSourceUrl}
               className="text-[#12736B] font-medium hover:underline break-all"
             >
-              {verifiedSourceUrl}
+              <span dir="ltr">{verifiedSourceUrl}</span>
             </SafeExternalLink>
           ) : (
-            <span className="italic">{UNVERIFIED_TEXT}</span>
+            <span className="italic">{unverifiedText}</span>
           )}
         </p>
 
         <p className="tabular-nums">
-          <strong className="text-[#0C1B29]">Last Verified Date:</strong>{' '}
+          <strong className="text-[#0C1B29]">{ui.schemeDetail.lastVerifiedDate}</strong>{' '}
           {verifiedDate}
         </p>
 
         <p className="pt-2 border-t border-[#142B3B]/10 text-xs">
-          <strong className="text-[#0C1B29]">Important Notice:</strong> SchemeSaathi is an informational citizen guide and does <strong>not</strong> process, accept, or approve government applications. Scheme guidelines, benefit amounts, and application timelines may be updated by the respective ministry or state department. Final eligibility and disbursement decisions rest solely with the concerned government authority.
+          <strong className="text-[#0C1B29]">{ui.schemeDetail.importantNoticeLabel}</strong>{' '}
+          {ui.schemeDetail.importantNoticeText}
         </p>
       </section>
     </div>

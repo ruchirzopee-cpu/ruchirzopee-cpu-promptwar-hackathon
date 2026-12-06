@@ -2,6 +2,7 @@ import { CheckCircle2, RotateCcw, Search, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import SchemeCard from '../components/SchemeCard';
+import { useLanguage } from '../hooks/useLanguage';
 import { fetchSchemesPaginated } from '../services/api';
 import type { SchemeRecord } from '../types/scheme';
 import {
@@ -13,6 +14,7 @@ import {
 const PAGE_SIZE = 6;
 
 export default function ExploreSchemesPage() {
+  const { ui } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState(searchParams.get('search') || '');
   const [category, setCategory] = useState(searchParams.get('category') || 'All');
@@ -75,7 +77,7 @@ export default function ExploreSchemesPage() {
         })
         .catch((err) => {
           if (!active) return;
-          setError(err instanceof Error ? err.message : 'Unable to load schemes.');
+          setError(err instanceof Error ? err.message : ui.explore.errorFallback);
           setLoading(false);
           setLoadingMore(false);
         });
@@ -117,10 +119,10 @@ export default function ExploreSchemesPage() {
     <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10">
       <div className="mb-6">
         <h1 className="text-3xl sm:text-4xl font-bold text-[#0C1B29] tracking-tight">
-          Explore Government Schemes
+          {ui.explore.title}
         </h1>
         <p className="text-sm sm:text-base text-[#273642] mt-2 max-w-2xl">
-          Search verified Central and State welfare programmes by keyword, category, government level, target beneficiaries, or state.
+          {ui.explore.subtitle}
         </p>
       </div>
 
@@ -128,7 +130,7 @@ export default function ExploreSchemesPage() {
       <div className="rounded-xl bg-[#D9F0EB]/60 border border-[#168C83]/25 px-4 py-3 mb-6 flex items-start gap-2.5 text-xs sm:text-sm text-[#0C1B29]">
         <CheckCircle2 className="w-4 h-4 text-[#12736B] shrink-0 mt-0.5" aria-hidden="true" />
         <p>
-          <strong>Verified Official Records:</strong> Every scheme listed as Verified includes an official government source URL and last-verified date. Any unverified or demonstration records are explicitly marked and excluded from eligibility recommendations.
+          <strong>{ui.explore.verifiedBannerTitle}</strong> {ui.explore.verifiedBannerDesc}
         </p>
       </div>
 
@@ -138,23 +140,23 @@ export default function ExploreSchemesPage() {
           {/* Keyword Search */}
           <div className="md:col-span-4 relative">
             <Search
-              className="w-4 h-4 text-[#273642]/55 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#273642]/55 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search name or keyword..."
-              aria-label="Search schemes by name or keyword"
-              className="w-full h-11 pl-10 pr-9 rounded-lg bg-[#F7F5EF] border border-[#142B3B]/15 text-sm text-[#0C1B29] focus:bg-white focus:border-[#168C83] focus:outline-none"
+              placeholder={ui.explore.searchPlaceholder}
+              aria-label={ui.explore.searchAriaLabel}
+              className="w-full h-11 ps-10 pe-9 rounded-lg bg-[#F7F5EF] border border-[#142B3B]/15 text-sm text-[#0C1B29] focus:bg-white focus:border-[#168C83] focus:outline-none"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
-                aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#273642]/60 hover:text-[#0C1B29] p-1 cursor-pointer"
+                aria-label={ui.explore.clearSearchAria}
+                className="absolute end-2.5 top-1/2 -translate-y-1/2 text-[#273642]/60 hover:text-[#0C1B29] p-1 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -164,28 +166,28 @@ export default function ExploreSchemesPage() {
           {/* Government Level */}
           <div className="md:col-span-3">
             <select
-              aria-label="Filter by Central or State government"
+              aria-label={ui.explore.levelAriaLabel}
               value={governmentLevel}
               onChange={(e) => setGovernmentLevel(e.target.value)}
               className="w-full h-11 px-3 rounded-lg bg-[#F7F5EF] border border-[#142B3B]/15 text-sm text-[#0C1B29] focus:bg-white focus:border-[#168C83] focus:outline-none"
             >
-              <option value="All">Central & State (All)</option>
-              <option value="Central">Central Government</option>
-              <option value="State">State Government</option>
+              <option value="All">{ui.explore.allLevels}</option>
+              <option value="Central">{ui.common.centralGovernment}</option>
+              <option value="State">{ui.common.stateGovernment}</option>
             </select>
           </div>
 
           {/* Target Audience */}
           <div className="md:col-span-3">
             <select
-              aria-label="Filter by target audience"
+              aria-label={ui.explore.audienceAriaLabel}
               value={targetAudience}
               onChange={(e) => setTargetAudience(e.target.value)}
               className="w-full h-11 px-3 rounded-lg bg-[#F7F5EF] border border-[#142B3B]/15 text-sm text-[#0C1B29] focus:bg-white focus:border-[#168C83] focus:outline-none"
             >
               {TARGET_AUDIENCE_FILTERS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
-                  {opt.label}
+                  {ui.audiences[opt.value as keyof typeof ui.audiences] || opt.label}
                 </option>
               ))}
             </select>
@@ -194,12 +196,12 @@ export default function ExploreSchemesPage() {
           {/* State / UT */}
           <div className="md:col-span-2">
             <select
-              aria-label="Filter by state"
+              aria-label={ui.explore.stateAriaLabel}
               value={stateFilter}
               onChange={(e) => setStateFilter(e.target.value)}
               className="w-full h-11 px-3 rounded-lg bg-[#F7F5EF] border border-[#142B3B]/15 text-sm text-[#0C1B29] focus:bg-white focus:border-[#168C83] focus:outline-none"
             >
-              <option value="All">All States</option>
+              <option value="All">{ui.explore.allStates}</option>
               {INDIAN_STATES_AND_UTS.map((st) => (
                 <option key={st} value={st}>
                   {st}
@@ -211,7 +213,7 @@ export default function ExploreSchemesPage() {
 
         {/* Category Segmented Tabs */}
         <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-[#142B3B]/10">
-          {['All', ...SCHEME_CATEGORIES].map((cat) => {
+          {(['All', ...SCHEME_CATEGORIES] as const).map((cat) => {
             const active = category === cat;
             return (
               <button
@@ -224,7 +226,7 @@ export default function ExploreSchemesPage() {
                     : 'bg-[#F7F5EF] text-[#273642] hover:bg-[#D9F0EB]/60 hover:text-[#0C1B29]'
                 }`}
               >
-                {cat}
+                {ui.categories[cat]}
               </button>
             );
           })}
@@ -234,9 +236,9 @@ export default function ExploreSchemesPage() {
       {/* Results Count */}
       <div className="flex items-center justify-between gap-4 mb-5 text-xs text-[#273642]/80">
         <p className="tabular-nums">
-          Showing <strong className="text-[#0C1B29]">{schemes.length}</strong> of{' '}
-          <strong className="text-[#0C1B29]">{total}</strong> scheme
-          {total === 1 ? '' : 's'}
+          {ui.explore.showingWord} <strong className="text-[#0C1B29]">{schemes.length}</strong>{' '}
+          {ui.explore.ofWord} <strong className="text-[#0C1B29]">{total}</strong>{' '}
+          {total === 1 ? ui.explore.schemeSingular : ui.explore.schemePlural}
         </p>
         {hasActiveFilters && (
           <button
@@ -245,7 +247,7 @@ export default function ExploreSchemesPage() {
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#12736B] hover:underline cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-            Reset Filters
+            {ui.explore.resetFilters}
           </button>
         )}
       </div>
@@ -268,23 +270,23 @@ export default function ExploreSchemesPage() {
             onClick={() => setReloadTick((n) => n + 1)}
             className="px-4 py-2 rounded-lg bg-[#142B3B] text-white text-xs font-semibold hover:bg-[#0C1B29] whitespace-nowrap cursor-pointer"
           >
-            Retry Loading
+            {ui.explore.retryLoading}
           </button>
         </div>
       ) : schemes.length === 0 ? (
         <div className="rounded-xl bg-white border border-[#142B3B]/12 p-10 text-center">
           <h2 className="text-lg font-semibold text-[#0C1B29]">
-            No matching schemes found
+            {ui.explore.emptyTitle}
           </h2>
           <p className="text-sm text-[#273642] mt-1.5 max-w-md mx-auto">
-            Try clearing your search keyword or adjusting the category, government level, or target audience filters.
+            {ui.explore.emptyDesc}
           </p>
           <button
             type="button"
             onClick={resetFilters}
             className="mt-4 px-4 py-2 rounded-lg bg-[#142B3B] text-white text-sm font-semibold hover:bg-[#0C1B29] cursor-pointer"
           >
-            Reset All Filters
+            {ui.explore.resetAllFilters}
           </button>
         </div>
       ) : (
@@ -304,8 +306,8 @@ export default function ExploreSchemesPage() {
                 className="inline-flex items-center justify-center px-6 py-3 rounded-lg bg-[#142B3B] hover:bg-[#0C1B29] disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer"
               >
                 {loadingMore
-                  ? 'Loading more schemes...'
-                  : `Load More Schemes (${total - schemes.length} remaining)`}
+                  ? ui.explore.loadingMore
+                  : `${ui.explore.loadMoreLabel} (${total - schemes.length} ${ui.explore.remainingWord})`}
               </button>
             </div>
           )}

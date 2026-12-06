@@ -17,7 +17,7 @@ Department of Higher Education — Post-Matric Scholarship Renewal Guidelines (C
 4. Important Dates: Portal submission opens on 15 July 2026. Last date for student online submission is 31 October 2026, and Institute-level verification closes on 15 November 2026.`;
 
 export default function SimplifierPage() {
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, ui } = useLanguage();
   const [documentText, setDocumentText] = useState('');
   const [submittedText, setSubmittedText] = useState('');
   const [result, setResult] = useState<StructuredAIResponse | null>(null);
@@ -71,17 +71,17 @@ export default function SimplifierPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="max-w-3xl">
           <h1 className="text-3xl sm:text-4xl font-bold text-[#0C1B29] tracking-tight">
-            AI Government Document Simplifier
+            {ui.simplifier.title}
           </h1>
           <p className="text-sm sm:text-base text-[#273642] mt-2 leading-relaxed">
-            Paste government notices, circular paragraphs, or scheme descriptions below. SchemeSaathi breaks complicated official wording into a plain-language summary and structured checklist in <strong>{language}</strong>.
+            {ui.simplifier.subtitlePrefix} <strong>{language}</strong>.
           </p>
         </div>
 
         <div className="flex items-center gap-2 bg-white border border-[#142B3B]/15 rounded-lg px-3 py-2 shrink-0 self-start md:self-auto">
           <Globe className="w-4 h-4 text-[#12736B]" aria-hidden="true" />
           <label htmlFor="simplifier-language" className="text-xs font-medium text-[#0C1B29]">
-            Output Language:
+            {ui.simplifier.outputLanguageLabel}
           </label>
           <select
             id="simplifier-language"
@@ -110,7 +110,7 @@ export default function SimplifierPage() {
             htmlFor="simplifier-input"
             className="text-sm font-semibold text-[#0C1B29]"
           >
-            Paste Official Notice, Circular, or Scheme Text
+            {ui.simplifier.inputLabel}
           </label>
           <div className="flex flex-wrap items-center gap-3">
             <button
@@ -122,7 +122,7 @@ export default function SimplifierPage() {
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D9F0EB] hover:bg-[#c5e8e0] text-xs font-semibold text-[#0C1B29] transition-colors cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5 text-[#12736B]" aria-hidden="true" />
-              Example Text
+              {ui.simplifier.exampleTextBtn}
             </button>
             <button
               type="button"
@@ -131,7 +131,7 @@ export default function SimplifierPage() {
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#142B3B]/15 text-xs font-semibold text-[#273642] hover:bg-[#F7F5EF] disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-              Clear
+              {ui.simplifier.clearBtn}
             </button>
           </div>
         </div>
@@ -141,7 +141,7 @@ export default function SimplifierPage() {
           rows={10}
           value={documentText}
           onChange={(e) => setDocumentText(e.target.value)}
-          placeholder="Paste government circulars, eligibility paragraphs, application instructions, or required document lists here (do not enter Aadhaar, PAN, or bank account numbers)..."
+          placeholder={ui.simplifier.placeholder}
           className="w-full p-4 rounded-lg bg-[#F7F5EF] border border-[#142B3B]/15 text-sm text-[#0C1B29] leading-relaxed focus:bg-white focus:border-[#168C83] focus:outline-none"
         />
 
@@ -152,11 +152,12 @@ export default function SimplifierPage() {
                 isTooLong ? 'text-red-700 font-semibold' : 'text-[#273642]/75'
               }`}
             >
-              {documentText.length.toLocaleString()} / {MAX_DOCUMENT_CHARS.toLocaleString()} characters
-              {isTooLong && ' — exceeds safe request limit; please shorten to under 8,000 characters.'}
+              {documentText.length.toLocaleString()} / {MAX_DOCUMENT_CHARS.toLocaleString()}{' '}
+              {ui.simplifier.charactersWord}
+              {isTooLong && ` ${ui.simplifier.tooLongWarning}`}
             </span>
             <span className="text-[11px] text-[#273642]/70 block">
-              User-pasted text is treated as unverified content. Never submit Aadhaar, PAN, or bank details.
+              {ui.simplifier.unverifiedWarning}
             </span>
           </div>
 
@@ -166,21 +167,23 @@ export default function SimplifierPage() {
             className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#142B3B] hover:bg-[#0C1B29] disabled:opacity-50 text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed"
           >
             <FileText className="w-4 h-4" aria-hidden="true" />
-            {loading ? `Simplifying in ${language}...` : 'Explain in Simple Language'}
+            {loading
+              ? `${ui.simplifier.simplifyingPrefix} ${language}...`
+              : ui.simplifier.explainBtn}
           </button>
         </div>
       </form>
 
       {/* Before-and-After Comparison Section */}
       {loading || result || error ? (
-        <section aria-label="Before and after comparison" className="space-y-4">
+        <section aria-label={ui.simplifier.comparisonTitle} className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xl font-bold text-[#0C1B29] flex items-center gap-2">
               <Columns2 className="w-5 h-5 text-[#12736B]" aria-hidden="true" />
-              Before &amp; After Comparison
+              {ui.simplifier.comparisonTitle}
             </h2>
             <span className="text-xs text-[#273642]/75">
-              Original user-supplied text compared alongside AI plain-language breakdown
+              {ui.simplifier.comparisonSubtitle}
             </span>
           </div>
 
@@ -190,10 +193,11 @@ export default function SimplifierPage() {
               <div className="px-5 py-3.5 bg-[#F0ECE1] border-b border-[#142B3B]/10 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-bold text-[#0C1B29]">
-                    Before · Original Official Text
+                    {ui.simplifier.beforeTitle}
                   </h3>
                   <p className="text-[11px] text-[#273642]/75">
-                    Unverified user-provided content ({submittedText.length.toLocaleString()} characters)
+                    {ui.simplifier.beforeSubtitlePrefix} (
+                    {submittedText.length.toLocaleString()} {ui.simplifier.charactersWord})
                   </p>
                 </div>
               </div>
@@ -209,10 +213,10 @@ export default function SimplifierPage() {
               <div className="px-5 py-3.5 bg-[#D9F0EB]/65 border-b border-[#168C83]/20 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-bold text-[#0C1B29]">
-                    After · Simple Language Breakdown ({language})
+                    {ui.simplifier.afterTitlePrefix} ({language})
                   </h3>
                   <p className="text-[11px] text-[#273642]/80">
-                    Structured summary, eligibility, documents, steps, and explicit dates only
+                    {ui.simplifier.afterSubtitle}
                   </p>
                 </div>
               </div>
@@ -229,16 +233,16 @@ export default function SimplifierPage() {
                       onClick={() => void runSimplification(submittedText || documentText)}
                       className="px-3.5 py-1.5 rounded-lg bg-[#142B3B] text-white text-xs font-semibold hover:bg-[#0C1B29] whitespace-nowrap shrink-0 cursor-pointer"
                     >
-                      Retry
+                      {ui.common.retry}
                     </button>
                   </div>
                 ) : loading ? (
                   <div className="py-16 text-center">
                     <p className="text-base font-semibold text-[#0C1B29]">
-                      Simplifying notice in {language}...
+                      {ui.simplifier.loadingTitlePrefix} {language}...
                     </p>
                     <p className="text-sm text-[#273642]/75 mt-1.5 max-w-sm mx-auto">
-                      Extracting summary, simple explanation, eligibility conditions, required documents, application steps, and explicit dates without inventing details.
+                      {ui.simplifier.loadingDesc}
                     </p>
                   </div>
                 ) : result ? (
@@ -251,44 +255,32 @@ export default function SimplifierPage() {
       ) : (
         <section className="bg-white rounded-xl border border-[#142B3B]/12 p-6 sm:p-8">
           <h2 className="text-lg font-semibold text-[#0C1B29] mb-4">
-            What the Before &amp; After Breakdown Extracts
+            {ui.simplifier.emptySectionTitle}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm text-[#273642]">
             <div className="rounded-lg bg-[#F7F5EF] p-4 border border-[#142B3B]/10">
-              <p className="font-semibold text-[#0C1B29] mb-1">1. Short Summary</p>
-              <p className="text-xs leading-relaxed">
-                A 2–3 sentence overview capturing the main purpose of the circular or notice.
-              </p>
+              <p className="font-semibold text-[#0C1B29] mb-1">{ui.simplifier.card1Title}</p>
+              <p className="text-xs leading-relaxed">{ui.simplifier.card1Desc}</p>
             </div>
             <div className="rounded-lg bg-[#F7F5EF] p-4 border border-[#142B3B]/10">
-              <p className="font-semibold text-[#0C1B29] mb-1">2. Simple Explanation</p>
-              <p className="text-xs leading-relaxed">
-                Complex official phrasing translated into everyday language in your selected Indian language or English.
-              </p>
+              <p className="font-semibold text-[#0C1B29] mb-1">{ui.simplifier.card2Title}</p>
+              <p className="text-xs leading-relaxed">{ui.simplifier.card2Desc}</p>
             </div>
             <div className="rounded-lg bg-[#F7F5EF] p-4 border border-[#142B3B]/10">
-              <p className="font-semibold text-[#0C1B29] mb-1">3. Eligibility Conditions</p>
-              <p className="text-xs leading-relaxed">
-                Important eligibility rules explicitly written in the supplied text—never guessed.
-              </p>
+              <p className="font-semibold text-[#0C1B29] mb-1">{ui.simplifier.card3Title}</p>
+              <p className="text-xs leading-relaxed">{ui.simplifier.card3Desc}</p>
             </div>
             <div className="rounded-lg bg-[#F7F5EF] p-4 border border-[#142B3B]/10">
-              <p className="font-semibold text-[#0C1B29] mb-1">4. Required Documents</p>
-              <p className="text-xs leading-relaxed">
-                Certificates, IDs, or bank/academic papers explicitly requested in the notice.
-              </p>
+              <p className="font-semibold text-[#0C1B29] mb-1">{ui.simplifier.card4Title}</p>
+              <p className="text-xs leading-relaxed">{ui.simplifier.card4Desc}</p>
             </div>
             <div className="rounded-lg bg-[#F7F5EF] p-4 border border-[#142B3B]/10">
-              <p className="font-semibold text-[#0C1B29] mb-1">5. Application Steps</p>
-              <p className="text-xs leading-relaxed">
-                Ordered submission and verification steps described in the text.
-              </p>
+              <p className="font-semibold text-[#0C1B29] mb-1">{ui.simplifier.card5Title}</p>
+              <p className="text-xs leading-relaxed">{ui.simplifier.card5Desc}</p>
             </div>
             <div className="rounded-lg bg-[#F7F5EF] p-4 border border-[#142B3B]/10">
-              <p className="font-semibold text-[#0C1B29] mb-1">6. Explicit Important Dates</p>
-              <p className="text-xs leading-relaxed">
-                Opening or closing dates strictly present in the source text; omitted dates are never assumed.
-              </p>
+              <p className="font-semibold text-[#0C1B29] mb-1">{ui.simplifier.card6Title}</p>
+              <p className="text-xs leading-relaxed">{ui.simplifier.card6Desc}</p>
             </div>
           </div>
         </section>

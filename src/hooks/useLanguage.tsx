@@ -32,9 +32,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const ui = getUiStrings(option.name);
 
   function setLanguage(next: string) {
-    setLanguageState(next);
+    const resolved = getLanguageOption(next).name;
+    setLanguageState(resolved);
     try {
-      window.localStorage.setItem('schemesaathi_language', next);
+      window.localStorage.setItem('schemesaathi_language', resolved);
     } catch {
       // ignore storage errors in restricted iframes
     }

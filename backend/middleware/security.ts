@@ -49,11 +49,11 @@ export function createCorsMiddleware() {
         }
       }
       const allAllowed = new Set([...allowedDefaults, ...env.allowedOrigins]);
-      // Allow AI Studio preview origins (*.run.app) and explicitly configured origins
+      // Allow AI Studio preview origins (*.run.app) only outside production, and explicitly configured origins
       if (
         allAllowed.has(origin) ||
-        /^https:\/\/[a-zA-Z0-9-]+\.[a-zA-Z0-9.-]*run\.app$/.test(origin) ||
-        /^https:\/\/[a-zA-Z0-9-]+\.vercel\.app$/.test(origin)
+        (env.nodeEnv !== 'production' &&
+          /^https:\/\/[a-zA-Z0-9-]+\.[a-zA-Z0-9.-]*run\.app$/.test(origin))
       ) {
         return callback(null, true);
       }
@@ -109,6 +109,48 @@ export function isValidHttpUrl(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl.trim());
     return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+export function isValidPublicHttpUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return false;
+    }
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '::1' ||
+      host === '0.0.0.0' ||
+      host.startsWith('10.') ||
+      host.startsWith('192.168.') ||
+      host.startsWith('169.254.') ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal')
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function isValidOfficialGovUrl(rawUrl: string): boolean {
+  if (!isValidPublicHttpUrl(rawUrl)) return false;
+  try {
+    const host = new URL(rawUrl.trim()).hostname.toLowerCase();
+    return (
+      host.endsWith('.gov.in') ||
+      host.endsWith('.nic.in') ||
+      host.endsWith('.org.in') ||
+      host.endsWith('.ac.in')
+    );
   } catch {
     return false;
   }

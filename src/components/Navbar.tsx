@@ -28,8 +28,8 @@ export default function Navbar() {
           <span className="w-8 h-8 rounded-lg bg-[#142B3B] text-white inline-flex items-center justify-center shrink-0">
             <Landmark className="w-4 h-4 text-[#D9F0EB]" aria-hidden="true" />
           </span>
-          <span>SchemeSaathi</span>
-        </Link>
+            <span>{ui.common.brandName}</span>
+          </Link>
 
         {/* Zone 2: Clean single-line navigation links */}
         <nav
@@ -59,7 +59,7 @@ export default function Navbar() {
           <div className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-[#142B3B]/18 bg-[#F7F5EF] px-2.5 py-1.5">
             <Globe className="w-3.5 h-3.5 text-[#12736B] shrink-0" aria-hidden="true" />
             <label htmlFor="navbar-language-select" className="sr-only">
-              Select Language
+              {ui.nav.selectLanguage}
             </label>
             <select
               id="navbar-language-select"
@@ -82,7 +82,7 @@ export default function Navbar() {
             onClick={() => setMobileOpen((prev) => !prev)}
             className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-[#142B3B]/15 text-[#0C1B29] hover:bg-[#F7F5EF] transition-colors"
             aria-expanded={mobileOpen}
-            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+            aria-label={mobileOpen ? ui.nav.closeMenu : ui.nav.openMenu}
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -114,7 +114,7 @@ export default function Navbar() {
               htmlFor="mobile-language-select"
               className="block text-xs font-semibold text-[#0C1B29] mb-1.5"
             >
-              Language
+              {ui.nav.languageLabel}
             </label>
             <select
               id="mobile-language-select"

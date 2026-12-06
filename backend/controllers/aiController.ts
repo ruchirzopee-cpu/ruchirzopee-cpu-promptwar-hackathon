@@ -2,7 +2,7 @@ import type { Request, Response } from 'express';
 import {
   containsSensitiveIdentifier,
   isPlainObject,
-  isValidHttpUrl,
+  isValidPublicHttpUrl,
   isValidSlug,
   sanitizeText,
   validateLanguage,
@@ -18,6 +18,7 @@ import { getSchemeBySlug } from '../services/schemeService.ts';
 
 function formatAiError(err: unknown): { status: number; message: string } {
   const msg = err instanceof Error ? err.message : String(err);
+  const name = err instanceof Error ? err.name : '';
   if (msg.includes('API_KEY_INVALID') || msg.includes('PERMISSION_DENIED')) {
     return {
       status: 502,
@@ -28,6 +29,23 @@ function formatAiError(err: unknown): { status: number; message: string } {
     return {
       status: 429,
       message: 'The AI service is currently busy. Please wait a moment and try again.',
+    };
+  }
+  if (
+    name === 'TimeoutError' ||
+    name === 'AbortError' ||
+    msg.includes('timed out') ||
+    msg.includes('aborted')
+  ) {
+    return {
+      status: 504,
+      message: 'The AI service took too long to respond. Please try again shortly.',
+    };
+  }
+  if (msg.includes('503') || msg.includes('UNAVAILABLE')) {
+    return {
+      status: 503,
+      message: 'The AI service is temporarily unavailable. Please try again shortly.',
     };
   }
   return {
@@ -63,7 +81,10 @@ export async function handleChat(req: Request, res: Response) {
         role: (item.role === 'assistant' ? 'assistant' : 'user') as 'user' | 'assistant',
         text: sanitizeText(item.text, 800),
       }))
-      .filter((item: { role: 'user' | 'assistant'; text: string }) => item.text.length > 0);
+      .filter(
+        (item: { role: 'user' | 'assistant'; text: string }) =>
+          item.text.length > 0 && !containsSensitiveIdentifier(item.text)
+      );
 
     const result = await chatWithAssistant({ question, language, history });
     return res.json(result);
@@ -114,7 +135,7 @@ export async function handleTranslate(req: Request, res: Response) {
       ? req.body.officialUrls
           .slice(0, 5)
           .map((u: unknown) => sanitizeText(u, 300))
-          .filter((u: string) => isValidHttpUrl(u))
+          .filter((u: string) => isValidPublicHttpUrl(u))
       : [];
 
     if (!content) {

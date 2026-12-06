@@ -15,14 +15,6 @@ interface ChatMessage {
   structured?: StructuredAIResponse;
 }
 
-const SUGGESTED_QUESTIONS = [
-  'What scholarships are available for college students?',
-  'What government schemes support farmers?',
-  'Explain housing assistance schemes.',
-  'What schemes are available for women?',
-  'Explain government benefits in simple Marathi.',
-];
-
 function formatTime(): string {
   return new Date().toLocaleTimeString([], {
     hour: '2-digit',
@@ -32,7 +24,7 @@ function formatTime(): string {
 
 export default function AssistantPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, ui } = useLanguage();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -108,10 +100,10 @@ export default function AssistantPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
         <div>
           <h1 className="text-3xl sm:text-4xl font-bold text-[#0C1B29] tracking-tight">
-            AI Scheme Assistant
+            {ui.assistant.title}
           </h1>
           <p className="text-sm sm:text-base text-[#273642] mt-1.5 max-w-2xl">
-            Ask questions about verified Indian government schemes and receive plain-language explanations with official portal links.
+            {ui.assistant.subtitle}
           </p>
         </div>
 
@@ -119,7 +111,7 @@ export default function AssistantPage() {
           <div className="flex items-center gap-2 bg-white border border-[#142B3B]/15 rounded-lg px-3 py-2">
             <Globe className="w-4 h-4 text-[#12736B]" aria-hidden="true" />
             <label htmlFor="chat-language" className="text-xs font-medium text-[#0C1B29]">
-              Language:
+              {ui.common.languageLabel}
             </label>
             <select
               id="chat-language"
@@ -147,7 +139,7 @@ export default function AssistantPage() {
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#142B3B]/15 bg-white text-xs font-semibold text-[#0C1B29] hover:bg-[#F7F5EF] disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-            Clear Conversation
+            {ui.assistant.clearConversation}
           </button>
         </div>
       </div>
@@ -157,27 +149,28 @@ export default function AssistantPage() {
         <aside className="lg:col-span-4 bg-white rounded-xl border border-[#142B3B]/12 p-5 space-y-4">
           <div>
             <h2 className="text-sm font-semibold text-[#0C1B29]">
-              Suggested Questions
+              {ui.assistant.suggestedTitle}
             </h2>
             <p className="text-xs text-[#273642]/75 mt-1">
-              Click any question below to ask SchemeSaathi in {language}.
+              {ui.assistant.suggestedHintPrefix} {language}.
             </p>
           </div>
 
           <div className="space-y-2">
-            {SUGGESTED_QUESTIONS.map((q) => (
+            {ui.assistant.suggestedQuestions.map((q, idx) => (
               <button
                 key={q}
                 type="button"
                 disabled={loading}
                 onClick={() => {
-                  const nextLang = q.toLowerCase().includes('marathi') ? 'Marathi' : language;
-                  if (q.toLowerCase().includes('marathi')) {
+                  const isMarathiPrompt = idx === 4;
+                  const nextLang = isMarathiPrompt ? 'Marathi' : language;
+                  if (isMarathiPrompt) {
                     setLanguage('Marathi');
                   }
                   void sendMessage(q, nextLang);
                 }}
-                className="w-full text-left px-3.5 py-2.5 rounded-lg bg-[#F7F5EF] hover:bg-[#D9F0EB]/60 border border-[#142B3B]/10 text-xs sm:text-sm text-[#0C1B29] transition-colors cursor-pointer disabled:opacity-50"
+                className="w-full text-start px-3.5 py-2.5 rounded-lg bg-[#F7F5EF] hover:bg-[#D9F0EB]/60 border border-[#142B3B]/10 text-xs sm:text-sm text-[#0C1B29] transition-colors cursor-pointer disabled:opacity-50"
               >
                 {q}
               </button>
@@ -185,7 +178,7 @@ export default function AssistantPage() {
           </div>
 
           <div className="pt-3 border-t border-[#142B3B]/10 text-xs text-[#273642]/75 leading-relaxed">
-            SchemeSaathi retrieves verified scheme records before answering and never guarantees eligibility. Please avoid entering Aadhaar, PAN, or bank account numbers.
+            {ui.assistant.privacyNote}
           </div>
         </aside>
 
@@ -198,10 +191,10 @@ export default function AssistantPage() {
                   <Bot className="w-5 h-5 text-[#12736B]" aria-hidden="true" />
                 </div>
                 <p className="text-base font-semibold text-[#0C1B29]">
-                  Ask SchemeSaathi About Government Benefits
+                  {ui.assistant.emptyTitle}
                 </p>
                 <p className="text-sm text-[#273642]/80 mt-2 leading-relaxed">
-                  Type a question below or pick a suggested prompt to explore verified scholarships, farmer support, housing assistance, and women empowerment schemes.
+                  {ui.assistant.emptyDesc}
                 </p>
               </div>
             ) : (
@@ -221,17 +214,17 @@ export default function AssistantPage() {
                   )}
 
                   {msg.role === 'user' ? (
-                    <div className="max-w-[82%] space-y-1 text-right">
-                      <div className="rounded-2xl rounded-br-sm bg-[#142B3B] text-white px-4 py-3 text-sm leading-relaxed text-left">
+                    <div className="max-w-[82%] space-y-1 text-end">
+                      <div className="rounded-2xl rounded-ee-sm bg-[#142B3B] text-white px-4 py-3 text-sm leading-relaxed text-start">
                         {msg.text}
                       </div>
                       <span className="block text-[11px] text-[#273642]/60 tabular-nums">
-                        You · {msg.timestamp}
+                        {ui.assistant.youLabel} · {msg.timestamp}
                       </span>
                     </div>
                   ) : (
                     <div className="flex-1 min-w-0 space-y-1">
-                      <div className="rounded-2xl rounded-tl-sm bg-[#F7F5EF] border border-[#142B3B]/10 p-5">
+                      <div className="rounded-2xl rounded-ss-sm bg-[#F7F5EF] border border-[#142B3B]/10 p-5">
                         {msg.structured ? (
                           <StructuredAiPanel data={msg.structured} />
                         ) : (
@@ -239,7 +232,7 @@ export default function AssistantPage() {
                         )}
                       </div>
                       <span className="block text-[11px] text-[#273642]/60 tabular-nums">
-                        SchemeSaathi Assistant · {msg.timestamp}
+                        {ui.assistant.assistantLabel} · {msg.timestamp}
                       </span>
                     </div>
                   )}
@@ -258,13 +251,15 @@ export default function AssistantPage() {
                 <div className="w-8 h-8 rounded-lg bg-[#D9F0EB] text-[#12736B] flex items-center justify-center shrink-0 mt-1">
                   <Bot className="w-4 h-4" aria-hidden="true" />
                 </div>
-                <div className="rounded-2xl rounded-tl-sm bg-[#F7F5EF] border border-[#142B3B]/10 px-5 py-4 flex items-center gap-3 text-sm text-[#0C1B29]">
+                <div className="rounded-2xl rounded-ss-sm bg-[#F7F5EF] border border-[#142B3B]/10 px-5 py-4 flex items-center gap-3 text-sm text-[#0C1B29]">
                   <span className="inline-flex items-center gap-1" aria-hidden="true">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#168C83] animate-bounce [animation-delay:-0.3s]" />
                     <span className="w-1.5 h-1.5 rounded-full bg-[#168C83] animate-bounce [animation-delay:-0.15s]" />
                     <span className="w-1.5 h-1.5 rounded-full bg-[#168C83] animate-bounce" />
                   </span>
-                  <span>Retrieving verified schemes and preparing answer in {language}...</span>
+                  <span>
+                    {ui.assistant.loadingPrefix} {language}...
+                  </span>
                 </div>
               </div>
             )}
@@ -286,8 +281,8 @@ export default function AssistantPage() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={`Ask about verified schemes in ${language}...`}
-              aria-label="Ask SchemeSaathi AI Assistant"
+              placeholder={`${ui.assistant.inputPlaceholderPrefix} ${language}...`}
+              aria-label={ui.assistant.inputAriaLabel}
               className="flex-1 h-11 px-4 rounded-lg bg-[#F7F5EF] border border-[#142B3B]/15 text-sm text-[#0C1B29] focus:bg-white focus:border-[#168C83] focus:outline-none"
             />
             <button
@@ -295,8 +290,8 @@ export default function AssistantPage() {
               disabled={loading || !input.trim()}
               className="inline-flex items-center gap-2 h-11 px-5 rounded-lg bg-[#12736B] hover:bg-[#0E5D57] disabled:opacity-50 text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <span>Send</span>
-              <Send className="w-4 h-4" aria-hidden="true" />
+              <span>{ui.assistant.sendButton}</span>
+              <Send className="w-4 h-4 rtl:rotate-180" aria-hidden="true" />
             </button>
           </form>
         </section>

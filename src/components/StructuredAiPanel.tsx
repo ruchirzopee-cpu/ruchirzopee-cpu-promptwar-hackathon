@@ -1,5 +1,6 @@
 import { ExternalLink, Info } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useLanguage } from '../hooks/useLanguage';
 import type { StructuredAIResponse } from '../types/scheme';
 import { getLanguageDirection } from '../utils/languages';
 import SafeExternalLink from './SafeExternalLink';
@@ -13,6 +14,7 @@ export default function StructuredAiPanel({
   data,
   isDocumentMode = false,
 }: StructuredAiPanelProps) {
+  const { ui } = useLanguage();
   const panelDir = getLanguageDirection(data.language);
   const showAiTranslated =
     Boolean(data.is_machine_translated) &&
@@ -26,29 +28,24 @@ export default function StructuredAiPanel({
           <Info className="w-4 h-4 text-[#12736B] shrink-0 mt-0.5" aria-hidden="true" />
           <div className="space-y-0.5">
             <p className="font-semibold text-[#0C1B29]">
-              AI translated <span aria-hidden="true">·</span> {data.language}
+              {ui.common.aiTranslated} <span aria-hidden="true">·</span> {data.language}
             </p>
-            <p className="text-[#273642]">
-              Official scheme names and government URLs remain preserved. Verify final criteria on the official source portal.
-            </p>
+            <p className="text-[#273642]">{ui.common.aiTranslatedNote}</p>
           </div>
         </div>
       )}
 
       {isDocumentMode && (
         <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs text-amber-950 leading-relaxed">
-          <strong>Unverified User-Provided Text · AI Explanation Only:</strong> This breakdown summarizes text you pasted and is not official government advice. Confirm all rules and dates directly on official{' '}
-          <span dir="ltr" className="font-mono">
-            .gov.in
-          </span>{' '}
-          portals.
+          <strong>{ui.aiPanel.unverifiedDocNoticeTitle}</strong>{' '}
+          {ui.aiPanel.unverifiedDocNoticeBody}
         </div>
       )}
 
       {data.short_summary && (
         <div className="rounded-lg bg-[#F7F5EF] border border-[#142B3B]/10 p-4">
           <h4 className="text-xs font-semibold text-[#12736B] mb-1.5">
-            Short Summary
+            {ui.aiPanel.shortSummary}
           </h4>
           <p className="text-sm text-[#0C1B29] font-medium leading-relaxed whitespace-pre-line">
             {data.short_summary}
@@ -59,7 +56,7 @@ export default function StructuredAiPanel({
       <div>
         {isDocumentMode && (
           <h4 className="text-xs font-semibold text-[#0C1B29] mb-1.5">
-            Simple Explanation
+            {ui.aiPanel.simpleExplanation}
           </h4>
         )}
         <div className="text-sm sm:text-[15px] text-[#273642] leading-relaxed whitespace-pre-line">
@@ -70,7 +67,7 @@ export default function StructuredAiPanel({
       {data.relevant_schemes && data.relevant_schemes.length > 0 && (
         <div className="pt-4 border-t border-[#142B3B]/10">
           <h4 className="text-xs font-semibold text-[#0C1B29] mb-2.5">
-            Referenced Verified Schemes
+            {ui.aiPanel.referencedSchemes}
           </h4>
           <ul className="space-y-2">
             {data.relevant_schemes.map((item, idx) => (
@@ -79,7 +76,7 @@ export default function StructuredAiPanel({
                 className="flex flex-wrap items-center justify-between gap-2 text-sm bg-[#F7F5EF] rounded-lg px-3.5 py-2.5 border border-[#142B3B]/10"
               >
                 <div className="min-w-0">
-                  <span dir="ltr" className="font-semibold text-[#0C1B29] block">
+                  <span dir="ltr" className="font-semibold text-[#0C1B29] block text-start">
                     {item.name}
                   </span>
                   {item.match_reason && (
@@ -94,7 +91,7 @@ export default function StructuredAiPanel({
                       to={`/schemes/${item.slug}`}
                       className="text-xs font-semibold text-[#12736B] hover:underline whitespace-nowrap"
                     >
-                      View Scheme
+                      {ui.aiPanel.viewScheme}
                     </Link>
                   )}
                   {item.official_source_url && (
@@ -102,7 +99,7 @@ export default function StructuredAiPanel({
                       href={item.official_source_url}
                       className="inline-flex items-center gap-1 text-xs font-medium text-[#142B3B] hover:text-[#12736B] whitespace-nowrap"
                     >
-                      Official Source
+                      {ui.aiPanel.officialSource}
                       <ExternalLink className="w-3 h-3" aria-hidden="true" />
                     </SafeExternalLink>
                   )}
@@ -116,7 +113,7 @@ export default function StructuredAiPanel({
       {data.eligibility_notes && data.eligibility_notes.length > 0 && (
         <div className="pt-4 border-t border-[#142B3B]/10">
           <h4 className="text-xs font-semibold text-[#0C1B29] mb-2">
-            {isDocumentMode ? 'Important Eligibility Conditions Mentioned' : 'Eligibility Notes'}
+            {isDocumentMode ? ui.aiPanel.eligibilityMentioned : ui.aiPanel.eligibilityNotes}
           </h4>
           <ul className="list-disc ps-5 space-y-1.5 text-sm text-[#273642]">
             {data.eligibility_notes.map((note, idx) => (
@@ -129,7 +126,7 @@ export default function StructuredAiPanel({
       {data.extracted_documents && data.extracted_documents.length > 0 && (
         <div className="pt-4 border-t border-[#142B3B]/10">
           <h4 className="text-xs font-semibold text-[#0C1B29] mb-2">
-            Required Documents Mentioned
+            {ui.aiPanel.requiredDocsMentioned}
           </h4>
           <ul className="list-disc ps-5 space-y-1.5 text-sm text-[#273642]">
             {data.extracted_documents.map((doc, idx) => (
@@ -142,7 +139,7 @@ export default function StructuredAiPanel({
       {data.application_instructions && data.application_instructions.length > 0 && (
         <div className="pt-4 border-t border-[#142B3B]/10">
           <h4 className="text-xs font-semibold text-[#0C1B29] mb-2">
-            Application Steps Mentioned
+            {ui.aiPanel.applicationStepsMentioned}
           </h4>
           <ol className="list-decimal ps-5 space-y-1.5 text-sm text-[#273642]">
             {data.application_instructions.map((step, idx) => (
@@ -155,7 +152,7 @@ export default function StructuredAiPanel({
       {data.explicit_deadlines && data.explicit_deadlines.length > 0 && (
         <div className="pt-4 border-t border-[#142B3B]/10">
           <h4 className="text-xs font-semibold text-[#0C1B29] mb-2">
-            Important Dates Explicitly Present in Source Text
+            {ui.aiPanel.importantDates}
           </h4>
           <ul className="list-disc ps-5 space-y-1.5 text-sm text-[#273642]">
             {data.explicit_deadlines.map((deadline, idx) => (
@@ -168,7 +165,7 @@ export default function StructuredAiPanel({
       {data.missing_information && data.missing_information.length > 0 && (
         <div className="pt-4 border-t border-[#142B3B]/10">
           <h4 className="text-xs font-semibold text-[#0C1B29] mb-2">
-            Information to Verify or Missing Details
+            {ui.aiPanel.missingInfo}
           </h4>
           <ul className="list-disc ps-5 space-y-1.5 text-sm text-[#273642]">
             {data.missing_information.map((info, idx) => (
@@ -181,7 +178,7 @@ export default function StructuredAiPanel({
       {data.source_urls && data.source_urls.length > 0 && (
         <div className="pt-4 border-t border-[#142B3B]/10">
           <h4 className="text-xs font-semibold text-[#0C1B29] mb-2">
-            Official Source Links
+            {isDocumentMode ? ui.aiPanel.unverifiedLinks : ui.aiPanel.officialSourceLinks}
           </h4>
           <div className="flex flex-wrap gap-3">
             {data.source_urls.map((url, idx) => (
@@ -190,7 +187,7 @@ export default function StructuredAiPanel({
                 href={url}
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-[#12736B] hover:underline break-all"
               >
-                {url}
+                <span dir="ltr">{url}</span>
                 <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
               </SafeExternalLink>
             ))}
