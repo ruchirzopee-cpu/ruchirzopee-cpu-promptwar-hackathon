@@ -61,3 +61,21 @@ export interface EligibilityMatchedRecord {
 export interface EligibilityAIResponse extends StructuredAIResponse {
   matched_records: EligibilityMatchedRecord[];
 }
+
+export interface RuleBasedEligibilityMatch {
+  scheme: SchemeRecord;
+  matchedConditions: string[];
+  unknownConditions: string[];
+  notSatisfiedConditions: string[];
+  score: number;
+}
+
+export interface RuleBasedEligibilityResponse {
+  matched: RuleBasedEligibilityMatch[];
+  notMatched: Array<{
+    name: string;
+    slug: string;
+    reasons: string[];
+  }>;
+  disclaimer: string;
+}

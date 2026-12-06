@@ -1,11 +1,24 @@
-import { CheckCircle2, ExternalLink, ShieldAlert } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  FileCheck2,
+  HelpCircle,
+  Languages,
+  RotateCcw,
+  ShieldAlert,
+} from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import SafeExternalLink from '../components/SafeExternalLink';
 import StructuredAiPanel from '../components/StructuredAiPanel';
 import { useLanguage } from '../hooks/useLanguage';
-import { checkEligibilityHelp } from '../services/api';
-import type { EligibilityAIResponse } from '../types/scheme';
+import { runRuleBasedEligibilityCheck, translateSchemeText } from '../services/api';
+import type { RuleBasedEligibilityResponse, StructuredAIResponse } from '../types/scheme';
 import {
   AGE_GROUPS,
   BENEFICIARY_CATEGORIES,
@@ -15,325 +28,647 @@ import {
   STUDENT_STATUS_OPTIONS,
 } from '../utils/constants';
 
+const TOTAL_STEPS = 3;
+
+const STEP_TITLES = [
+  'Location & Age Group',
+  'Student Status & Occupation',
+  'Income & Voluntary Category',
+];
+
 export default function EligibilityFinderPage() {
   const { language } = useLanguage();
-  const [ageGroup, setAgeGroup] = useState(AGE_GROUPS[1]);
+  const [step, setStep] = useState(1);
+
   const [state, setState] = useState('Maharashtra');
-  const [occupation, setOccupation] = useState(OCCUPATIONS[0]);
+  const [ageGroup, setAgeGroup] = useState(AGE_GROUPS[1]);
   const [studentStatus, setStudentStatus] = useState(STUDENT_STATUS_OPTIONS[0]);
+  const [occupation, setOccupation] = useState(OCCUPATIONS[0]);
   const [incomeRange, setIncomeRange] = useState(INCOME_RANGES[0]);
   const [beneficiaryCategory, setBeneficiaryCategory] = useState(
     BENEFICIARY_CATEGORIES[0]
   );
 
-  const [result, setResult] = useState<EligibilityAIResponse | null>(null);
+  const [result, setResult] = useState<RuleBasedEligibilityResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [showNotMatched, setShowNotMatched] = useState(false);
+
+  const [translatedSummary, setTranslatedSummary] =
+    useState<StructuredAIResponse | null>(null);
+  const [translating, setTranslating] = useState(false);
+  const [translateError, setTranslateError] = useState('');
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (step < TOTAL_STEPS) {
+      setStep((s) => Math.min(TOTAL_STEPS, s + 1));
+      return;
+    }
+
     setLoading(true);
     setError('');
+    setTranslatedSummary(null);
+    setTranslateError('');
+
     try {
-      const data = await checkEligibilityHelp({
+      const data = await runRuleBasedEligibilityCheck({
         ageGroup,
         state,
         occupation,
         studentStatus,
         incomeRange,
         beneficiaryCategory,
-        language,
       });
       setResult(data);
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : 'Unable to evaluate eligibility right now.'
+          : 'Unable to evaluate eligibility rules right now.'
       );
     } finally {
       setLoading(false);
     }
   }
 
+  async function handleTranslateResults() {
+    if (!result) return;
+    setTranslating(true);
+    setTranslateError('');
+    try {
+      const summaryLines = result.matched
+        .map(
+          (item) =>
+            `${item.scheme.name}: Matched: ${item.matchedConditions.join(' ')} Unknown/Check: ${item.unknownConditions.join(' ')}`
+        )
+        .join('\n\n');
+
+      const content =
+        summaryLines ||
+        'No verified schemes matched all selected criteria. Check myScheme.gov.in for additional state schemes.';
+
+      const translated = await translateSchemeText({
+        title: 'Rule-Based Eligibility Comparison',
+        content: `${content}\n\nDisclaimer: ${result.disclaimer}`,
+        language,
+        officialUrls: result.matched.map((m) => m.scheme.official_source_url),
+      });
+      setTranslatedSummary(translated);
+    } catch (err) {
+      setTranslateError(
+        err instanceof Error ? err.message : 'Unable to translate results right now.'
+      );
+    } finally {
+      setTranslating(false);
+    }
+  }
+
+  function handleReset() {
+    setResult(null);
+    setStep(1);
+    setError('');
+    setTranslatedSummary(null);
+    setTranslateError('');
+    setShowNotMatched(false);
+  }
+
+  const progressPercent = Math.round((step / TOTAL_STEPS) * 100);
+
   return (
-    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10">
-      <div className="max-w-3xl mb-8">
+    <div className="max-w-[1150px] mx-auto px-4 sm:px-6 py-10">
+      <div className="max-w-3xl mb-6">
         <h1 className="text-3xl sm:text-4xl font-bold text-[#0C1B29] tracking-tight">
-          Eligibility Finder
+          Smart Eligibility Finder
         </h1>
         <p className="text-sm sm:text-base text-[#273642] mt-2 leading-relaxed">
-          Answer six basic non-sensitive questions to compare your profile against verified Central and State scheme eligibility rules. Output will be explained in <strong>{language}</strong>.
+          Complete the three-step questionnaire below. SchemeSaathi compares your answers using transparent rule-based matching against verified scheme criteria — never AI guesses.
         </p>
       </div>
 
-      {/* Privacy Notice */}
+      {/* Privacy & Authority Notice */}
       <div className="rounded-xl bg-[#D9F0EB]/60 border border-[#168C83]/30 p-4 mb-8 flex items-start gap-3">
         <ShieldAlert className="w-5 h-5 text-[#12736B] shrink-0 mt-0.5" aria-hidden="true" />
         <div className="text-xs sm:text-sm text-[#0C1B29] leading-relaxed">
-          <strong>Privacy First:</strong> SchemeSaathi never requests Aadhaar numbers, PAN cards, bank account details, or phone numbers. This tool provides informational guidance only and never guarantees eligibility — the concerned government authority makes the final decision.
+          <strong>Privacy & Accuracy Guarantee:</strong> We never collect Aadhaar numbers, bank details, or unnecessary personal information. Missing details are explicitly marked <strong>Unknown</strong>, and final eligibility is always determined by the concerned government authority.
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Form */}
-        <form
-          onSubmit={handleSubmit}
-          className="lg:col-span-5 bg-white rounded-xl border border-[#142B3B]/12 p-6 space-y-4"
-        >
-          <h2 className="text-lg font-semibold text-[#0C1B29]">Your Profile</h2>
+      {!result ? (
+        <div className="max-w-2xl mx-auto bg-white rounded-2xl border border-[#142B3B]/12 p-6 sm:p-8">
+          {/* Progress Indicator */}
+          <div className="mb-8">
+            <div className="flex items-center justify-between text-xs font-semibold text-[#0C1B29] mb-2 tabular-nums">
+              <span>
+                Step {step} of {TOTAL_STEPS}: {STEP_TITLES[step - 1]}
+              </span>
+              <span className="text-[#12736B]">{progressPercent}%</span>
+            </div>
+            <div className="w-full h-2 rounded-full bg-[#F7F5EF] overflow-hidden border border-[#142B3B]/10">
+              <div
+                className="h-full bg-[#168C83] transition-all duration-200"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
 
-          <div>
-            <label htmlFor="elig-age" className="block text-xs font-semibold text-[#0C1B29] mb-1.5">
-              Age Group
-            </label>
-            <select
-              id="elig-age"
-              value={ageGroup}
-              onChange={(e) => setAgeGroup(e.target.value)}
-              className="w-full h-11 px-3.5 rounded-lg bg-[#F7F5EF] border border-[#142B3B]/15 text-sm text-[#0C1B29] focus:bg-white focus:border-[#168C83] focus:outline-none"
-            >
-              {AGE_GROUPS.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
+            <div className="grid grid-cols-3 gap-2 mt-3">
+              {STEP_TITLES.map((title, idx) => {
+                const stepNum = idx + 1;
+                const isActive = stepNum === step;
+                const isDone = stepNum < step;
+                return (
+                  <button
+                    key={title}
+                    type="button"
+                    onClick={() => setStep(stepNum)}
+                    className={`text-left px-2.5 py-1.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
+                      isActive
+                        ? 'bg-[#142B3B] text-white'
+                        : isDone
+                        ? 'bg-[#D9F0EB] text-[#0C1B29]'
+                        : 'bg-[#F7F5EF] text-[#273642]/75'
+                    }`}
+                  >
+                    <span className="tabular-nums">0{stepNum}.</span> {title}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div>
-            <label htmlFor="elig-state" className="block text-xs font-semibold text-[#0C1B29] mb-1.5">
-              State / Union Territory
-            </label>
-            <select
-              id="elig-state"
-              value={state}
-              onChange={(e) => setState(e.target.value)}
-              className="w-full h-11 px-3.5 rounded-lg bg-[#F7F5EF] border border-[#142B3B]/15 text-sm text-[#0C1B29] focus:bg-white focus:border-[#168C83] focus:outline-none"
-            >
-              {INDIAN_STATES_AND_UTS.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
+          <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Step 1: State & Age Group */}
+            {step === 1 && (
+              <div className="space-y-6">
+                <div>
+                  <label
+                    htmlFor="elig-state"
+                    className="block text-sm font-semibold text-[#0C1B29] mb-2"
+                  >
+                    1. Select your State or Union Territory
+                  </label>
+                  <select
+                    id="elig-state"
+                    value={state}
+                    onChange={(e) => setState(e.target.value)}
+                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F5EF] border border-[#142B3B]/18 text-sm text-[#0C1B29] focus:bg-white focus:border-[#168C83] focus:outline-none"
+                  >
+                    {INDIAN_STATES_AND_UTS.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <fieldset>
+                  <legend className="text-sm font-semibold text-[#0C1B29] mb-2.5">
+                    2. Select your Age Group
+                  </legend>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {AGE_GROUPS.map((group) => {
+                      const selected = ageGroup === group;
+                      return (
+                        <label
+                          key={group}
+                          className={`flex items-center gap-3 px-4 py-3 rounded-lg border text-sm cursor-pointer transition-colors ${
+                            selected
+                              ? 'bg-[#D9F0EB]/60 border-[#168C83] text-[#0C1B29] font-semibold'
+                              : 'bg-[#F7F5EF] border-[#142B3B]/12 text-[#273642] hover:border-[#168C83]/50'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="ageGroup"
+                            value={group}
+                            checked={selected}
+                            onChange={() => setAgeGroup(group)}
+                            className="accent-[#168C83] w-4 h-4"
+                          />
+                          <span>{group} years</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              </div>
+            )}
+
+            {/* Step 2: Student Status & Occupation */}
+            {step === 2 && (
+              <div className="space-y-6">
+                <fieldset>
+                  <legend className="text-sm font-semibold text-[#0C1B29] mb-2.5">
+                    3. Are you currently a student?
+                  </legend>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {STUDENT_STATUS_OPTIONS.map((opt) => {
+                      const selected = studentStatus === opt;
+                      return (
+                        <label
+                          key={opt}
+                          className={`flex items-center gap-3 px-4 py-3.5 rounded-lg border text-sm cursor-pointer transition-colors ${
+                            selected
+                              ? 'bg-[#D9F0EB]/60 border-[#168C83] text-[#0C1B29] font-semibold'
+                              : 'bg-[#F7F5EF] border-[#142B3B]/12 text-[#273642] hover:border-[#168C83]/50'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="studentStatus"
+                            value={opt}
+                            checked={selected}
+                            onChange={() => setStudentStatus(opt)}
+                            className="accent-[#168C83] w-4 h-4"
+                          />
+                          <span>{opt}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+
+                <div>
+                  <label
+                    htmlFor="elig-occupation"
+                    className="block text-sm font-semibold text-[#0C1B29] mb-2"
+                  >
+                    4. Primary Occupation
+                  </label>
+                  <select
+                    id="elig-occupation"
+                    value={occupation}
+                    onChange={(e) => setOccupation(e.target.value)}
+                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F5EF] border border-[#142B3B]/18 text-sm text-[#0C1B29] focus:bg-white focus:border-[#168C83] focus:outline-none"
+                  >
+                    {OCCUPATIONS.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
+
+            {/* Step 3: Annual Family Income & Voluntary Category */}
+            {step === 3 && (
+              <div className="space-y-6">
+                <fieldset>
+                  <legend className="text-sm font-semibold text-[#0C1B29] mb-2.5">
+                    5. Annual Family Income Range
+                  </legend>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {INCOME_RANGES.map((range) => {
+                      const selected = incomeRange === range;
+                      return (
+                        <label
+                          key={range}
+                          className={`flex items-center gap-3 px-4 py-3 rounded-lg border text-sm cursor-pointer transition-colors ${
+                            selected
+                              ? 'bg-[#D9F0EB]/60 border-[#168C83] text-[#0C1B29] font-semibold'
+                              : 'bg-[#F7F5EF] border-[#142B3B]/12 text-[#273642] hover:border-[#168C83]/50'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="incomeRange"
+                            value={range}
+                            checked={selected}
+                            onChange={() => setIncomeRange(range)}
+                            className="accent-[#168C83] w-4 h-4"
+                          />
+                          <span>{range}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+
+                <div>
+                  <label
+                    htmlFor="elig-category"
+                    className="block text-sm font-semibold text-[#0C1B29] mb-1.5"
+                  >
+                    6. Relevant Beneficiary Category (Voluntary / Optional)
+                  </label>
+                  <p className="text-xs text-[#273642]/75 mb-2">
+                    If you prefer not to share, leave as &ldquo;Prefer not to say&rdquo; and category-specific conditions will be labelled <strong>Unknown</strong>.
+                  </p>
+                  <select
+                    id="elig-category"
+                    value={beneficiaryCategory}
+                    onChange={(e) => setBeneficiaryCategory(e.target.value)}
+                    className="w-full h-11 px-3.5 rounded-lg bg-[#F7F5EF] border border-[#142B3B]/18 text-sm text-[#0C1B29] focus:bg-white focus:border-[#168C83] focus:outline-none"
+                  >
+                    {BENEFICIARY_CATEGORIES.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
+
+            {error && (
+              <div className="rounded-lg bg-red-50 border border-red-200 p-3.5 text-sm text-red-900">
+                {error}
+              </div>
+            )}
+
+            {/* Step Navigation Buttons */}
+            <div className="pt-4 border-t border-[#142B3B]/10 flex items-center justify-between gap-4">
+              {step > 1 ? (
+                <button
+                  type="button"
+                  onClick={() => setStep((s) => Math.max(1, s - 1))}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-[#142B3B]/20 text-sm font-semibold text-[#0C1B29] hover:bg-[#F7F5EF] cursor-pointer"
+                >
+                  <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                  Back
+                </button>
+              ) : (
+                <span />
+              )}
+
+              {step < TOTAL_STEPS ? (
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-[#142B3B] hover:bg-[#0C1B29] text-white text-sm font-semibold transition-colors cursor-pointer"
+                >
+                  Next Step
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg bg-[#12736B] hover:bg-[#0E5D57] disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer"
+                >
+                  {loading ? 'Comparing Eligibility Rules...' : 'Compare Verified Schemes'}
+                </button>
+              )}
+            </div>
+          </form>
+        </div>
+      ) : (
+        /* Results Screen */
+        <div className="space-y-8">
+          {/* Summary Header + Controls */}
+          <div className="bg-white rounded-xl border border-[#142B3B]/12 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-bold text-[#0C1B29]">
+                Rule-Based Eligibility Comparison Results
+              </h2>
+              <p className="text-xs sm:text-sm text-[#273642] mt-1">
+                Profile: <strong>{state}</strong> · Age <strong>{ageGroup}</strong> ·{' '}
+                <strong>{studentStatus}</strong> · <strong>{occupation}</strong> · Income{' '}
+                <strong>{incomeRange}</strong> · Category{' '}
+                <strong>{beneficiaryCategory}</strong>
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              {language !== 'English' && (
+                <button
+                  type="button"
+                  onClick={handleTranslateResults}
+                  disabled={translating}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#D9F0EB] hover:bg-[#c5e8e0] text-[#0C1B29] text-xs font-semibold cursor-pointer disabled:opacity-60"
+                >
+                  <Languages className="w-3.5 h-3.5 text-[#12736B]" aria-hidden="true" />
+                  {translating ? `Translating to ${language}...` : `Translate Summary to ${language}`}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleReset}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#142B3B]/20 text-xs font-semibold text-[#0C1B29] hover:bg-[#F7F5EF] cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                Edit Answers
+              </button>
+            </div>
           </div>
 
-          <div>
-            <label htmlFor="elig-occupation" className="block text-xs font-semibold text-[#0C1B29] mb-1.5">
-              Primary Occupation
-            </label>
-            <select
-              id="elig-occupation"
-              value={occupation}
-              onChange={(e) => setOccupation(e.target.value)}
-              className="w-full h-11 px-3.5 rounded-lg bg-[#F7F5EF] border border-[#142B3B]/15 text-sm text-[#0C1B29] focus:bg-white focus:border-[#168C83] focus:outline-none"
-            >
-              {OCCUPATIONS.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="elig-student" className="block text-xs font-semibold text-[#0C1B29] mb-1.5">
-              Student Status
-            </label>
-            <select
-              id="elig-student"
-              value={studentStatus}
-              onChange={(e) => setStudentStatus(e.target.value)}
-              className="w-full h-11 px-3.5 rounded-lg bg-[#F7F5EF] border border-[#142B3B]/15 text-sm text-[#0C1B29] focus:bg-white focus:border-[#168C83] focus:outline-none"
-            >
-              {STUDENT_STATUS_OPTIONS.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="elig-income" className="block text-xs font-semibold text-[#0C1B29] mb-1.5">
-              Annual Family Income Range
-            </label>
-            <select
-              id="elig-income"
-              value={incomeRange}
-              onChange={(e) => setIncomeRange(e.target.value)}
-              className="w-full h-11 px-3.5 rounded-lg bg-[#F7F5EF] border border-[#142B3B]/15 text-sm text-[#0C1B29] focus:bg-white focus:border-[#168C83] focus:outline-none"
-            >
-              {INCOME_RANGES.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="elig-category" className="block text-xs font-semibold text-[#0C1B29] mb-1.5">
-              Beneficiary Category (Optional / Voluntary)
-            </label>
-            <select
-              id="elig-category"
-              value={beneficiaryCategory}
-              onChange={(e) => setBeneficiaryCategory(e.target.value)}
-              className="w-full h-11 px-3.5 rounded-lg bg-[#F7F5EF] border border-[#142B3B]/15 text-sm text-[#0C1B29] focus:bg-white focus:border-[#168C83] focus:outline-none"
-            >
-              {BENEFICIARY_CATEGORIES.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full h-12 rounded-lg bg-[#142B3B] hover:bg-[#0C1B29] disabled:opacity-60 text-white text-sm font-semibold transition-colors cursor-pointer"
-          >
-            {loading ? `Checking Rules in ${language}...` : 'Check Potential Schemes'}
-          </button>
-        </form>
-
-        {/* Results */}
-        <div className="lg:col-span-7 space-y-6">
-          {error && (
-            <div className="rounded-xl bg-red-50 border border-red-200 p-5 text-sm text-red-900">
-              {error}
+          {/* Optional AI Translation of Deterministic Results */}
+          {(translateError || translatedSummary) && (
+            <div className="bg-white rounded-xl border border-[#168C83]/40 p-6">
+              <h3 className="text-base font-bold text-[#0C1B29] mb-3">
+                Translated Summary ({language})
+              </h3>
+              {translateError ? (
+                <p className="text-sm text-red-900">{translateError}</p>
+              ) : translatedSummary ? (
+                <StructuredAiPanel data={translatedSummary} />
+              ) : null}
             </div>
           )}
 
-          {loading ? (
-            <div className="bg-white rounded-xl border border-[#142B3B]/12 p-8 text-center">
-              <p className="text-base font-semibold text-[#0C1B29]">
-                Comparing your responses against verified scheme rules...
-              </p>
-              <p className="text-sm text-[#273642]/75 mt-1.5">
-                Preparing matching notes and missing verification steps in {language}.
-              </p>
-            </div>
-          ) : result ? (
-            <>
-              <div className="bg-white rounded-xl border border-[#142B3B]/12 p-6">
-                <h2 className="text-lg font-bold text-[#0C1B29] mb-4">
-                  AI Eligibility Guidance ({language})
-                </h2>
-                <StructuredAiPanel data={result} />
-              </div>
+          {/* Authority Disclaimer */}
+          <div className="rounded-xl bg-[#F0ECE1] border border-[#142B3B]/15 p-4 text-xs sm:text-sm text-[#0C1B29] leading-relaxed">
+            <strong>Important Notice:</strong> {result.disclaimer}
+          </div>
 
-              {result.matched_records && result.matched_records.length > 0 ? (
-                <div className="space-y-4">
-                  <h3 className="text-lg font-bold text-[#0C1B29]">
-                    Potentially Relevant Verified Schemes ({result.matched_records.length})
-                  </h3>
-                  {result.matched_records.map(({ scheme, matchedConditions, missingOrCheckPoints }) => (
-                    <div
-                      key={scheme.id}
-                      className="bg-white rounded-xl border border-[#142B3B]/12 p-6 space-y-4"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-4">
+          {/* Potentially Relevant Verified Schemes */}
+          {result.matched.length === 0 ? (
+            <div className="bg-white rounded-xl border border-[#142B3B]/12 p-8 text-center">
+              <h3 className="text-lg font-semibold text-[#0C1B29]">
+                No direct rule matches found in verified dataset
+              </h3>
+              <p className="text-sm text-[#273642] mt-2 max-w-lg mx-auto">
+                Your profile did not match enough criteria in our current verified directory. Browse all schemes or visit myScheme.gov.in for additional state-level schemes.
+              </p>
+              <div className="mt-5 flex flex-wrap justify-center gap-3">
+                <Link
+                  to="/schemes"
+                  className="px-4 py-2 rounded-lg bg-[#142B3B] text-white text-sm font-semibold"
+                >
+                  Explore All Schemes
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="px-4 py-2 rounded-lg border border-[#142B3B]/20 text-sm font-semibold text-[#0C1B29] cursor-pointer"
+                >
+                  Change Answers
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              <h3 className="text-xl font-bold text-[#0C1B29]">
+                Potentially Relevant Verified Schemes ({result.matched.length})
+              </h3>
+
+              {result.matched.map(
+                ({
+                  scheme,
+                  matchedConditions,
+                  unknownConditions,
+                  notSatisfiedConditions,
+                }) => (
+                  <article
+                    key={scheme.id}
+                    className="bg-white rounded-xl border border-[#142B3B]/12 p-6 space-y-5"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                      <div>
+                        <p className="text-xs text-[#273642]/75 mb-1 tabular-nums">
+                          <span className="font-semibold text-[#12736B]">{scheme.category}</span>{' '}
+                          <span aria-hidden="true">·</span>{' '}
+                          <span>
+                            {scheme.government_level === 'Central'
+                              ? 'Central Government'
+                              : `State Government (${scheme.state})`}
+                          </span>{' '}
+                          <span aria-hidden="true">·</span>{' '}
+                          <span>Verified {scheme.last_verified_at}</span>
+                        </p>
+                        <h4 className="text-xl font-bold text-[#0C1B29]">
+                          {scheme.name}
+                        </h4>
+                        <p className="text-sm text-[#273642] mt-1.5">
+                          {scheme.description}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Transparent Condition Breakdown */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-[#142B3B]/10">
+                      <div className="rounded-lg bg-[#F7F5EF] p-4 border border-[#142B3B]/10">
+                        <h5 className="text-xs font-semibold text-[#0C1B29] mb-2 flex items-center gap-1.5">
+                          <CheckCircle2 className="w-4 h-4 text-[#12736B]" aria-hidden="true" />
+                          Conditions That Match
+                        </h5>
+                        <ul className="list-disc pl-4 space-y-1.5 text-xs text-[#273642] leading-relaxed">
+                          {matchedConditions.map((item, idx) => (
+                            <li key={idx}>{item}</li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="rounded-lg bg-[#F7F5EF] p-4 border border-[#142B3B]/10 space-y-3">
                         <div>
-                          <p className="text-xs text-[#273642]/75 mb-1">
-                            <span className="font-semibold text-[#12736B]">{scheme.category}</span>{' '}
-                            <span aria-hidden="true">·</span>{' '}
-                            <span>
-                              {scheme.government_level === 'Central'
-                                ? 'Central Government'
-                                : `State (${scheme.state})`}
-                            </span>
-                          </p>
-                          <h4 className="text-lg font-semibold text-[#0C1B29]">
-                            {scheme.name}
-                          </h4>
+                          <h5 className="text-xs font-semibold text-[#0C1B29] mb-2 flex items-center gap-1.5">
+                            <HelpCircle className="w-4 h-4 text-amber-700" aria-hidden="true" />
+                            Unknown / Unverified Conditions
+                          </h5>
+                          <ul className="list-disc pl-4 space-y-1.5 text-xs text-[#273642] leading-relaxed">
+                            {unknownConditions.map((item, idx) => (
+                              <li key={idx}>{item}</li>
+                            ))}
+                          </ul>
                         </div>
+
+                        {notSatisfiedConditions.length > 0 && (
+                          <div className="pt-2 border-t border-[#142B3B]/10">
+                            <h5 className="text-xs font-semibold text-amber-900 mb-1.5 flex items-center gap-1.5">
+                              <AlertCircle className="w-4 h-4 text-amber-700" aria-hidden="true" />
+                              Conditions Not Satisfied / Check Required
+                            </h5>
+                            <ul className="list-disc pl-4 space-y-1 text-xs text-amber-950 leading-relaxed">
+                              {notSatisfiedConditions.map((item, idx) => (
+                                <li key={idx}>{item}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Required Documents */}
+                    <div className="pt-4 border-t border-[#142B3B]/10">
+                      <h5 className="text-xs font-semibold text-[#0C1B29] mb-2 flex items-center gap-1.5">
+                        <FileCheck2 className="w-4 h-4 text-[#12736B]" aria-hidden="true" />
+                        Required Documents (Verify Exact List on Official Portal)
+                      </h5>
+                      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 list-disc pl-5 text-xs text-[#273642]">
+                        {scheme.required_documents.map((doc, idx) => (
+                          <li key={idx}>{doc}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    {/* Official Links & Scheme Details Button */}
+                    <div className="pt-4 border-t border-[#142B3B]/10 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap items-center gap-3">
                         <Link
                           to={`/schemes/${scheme.slug}`}
-                          className="px-3.5 py-2 rounded-lg bg-[#D9F0EB] hover:bg-[#168C83] hover:text-white text-xs font-semibold text-[#0C1B29] transition-colors whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#142B3B] hover:bg-[#0C1B29] text-white text-xs font-semibold transition-colors whitespace-nowrap"
                         >
-                          View Details
+                          View Scheme Details
+                          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                         </Link>
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-[#142B3B]/10">
-                        <div>
-                          <p className="text-xs font-semibold text-[#0C1B29] mb-2 flex items-center gap-1.5">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[#12736B]" aria-hidden="true" />
-                            Conditions That Appear to Match
-                          </p>
-                          <ul className="list-disc pl-4 space-y-1 text-xs text-[#273642]">
-                            {matchedConditions.map((c, idx) => (
-                              <li key={idx}>{c}</li>
-                            ))}
-                          </ul>
-                        </div>
-
-                        <div>
-                          <p className="text-xs font-semibold text-[#0C1B29] mb-2">
-                            Missing Info / Authority Verification Required
-                          </p>
-                          <ul className="list-disc pl-4 space-y-1 text-xs text-[#273642]">
-                            {missingOrCheckPoints.map((m, idx) => (
-                              <li key={idx}>{m}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      </div>
-
-                      <div className="pt-3 border-t border-[#142B3B]/10 flex flex-wrap items-center justify-between gap-3 text-xs">
-                        <span className="text-[#273642]/75 tabular-nums">
-                          Verified: {scheme.last_verified_at}
-                        </span>
                         <SafeExternalLink
-                          href={scheme.official_source_url}
-                          className="inline-flex items-center gap-1 font-semibold text-[#12736B] hover:underline"
+                          href={scheme.official_application_url}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#D9F0EB] hover:bg-[#c5e8e0] text-[#0C1B29] text-xs font-semibold transition-colors whitespace-nowrap"
                         >
-                          Confirm on Official Portal
-                          <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                          Official Application Link
+                          <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                         </SafeExternalLink>
                       </div>
+
+                      <SafeExternalLink
+                        href={scheme.official_source_url}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[#12736B] hover:underline"
+                      >
+                        Official Source URL
+                        <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                      </SafeExternalLink>
+                    </div>
+                  </article>
+                )
+              )}
+            </div>
+          )}
+
+          {/* Expandable Other Schemes Not Satisfied */}
+          {result.notMatched.length > 0 && (
+            <div className="bg-white rounded-xl border border-[#142B3B]/12 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowNotMatched((prev) => !prev)}
+                className="w-full px-6 py-4 flex items-center justify-between text-left text-sm font-semibold text-[#0C1B29] hover:bg-[#F7F5EF] transition-colors cursor-pointer"
+              >
+                <span>
+                  Other Verified Schemes Not Satisfied by Current Answers ({result.notMatched.length})
+                </span>
+                {showNotMatched ? (
+                  <ChevronUp className="w-4 h-4" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                )}
+              </button>
+
+              {showNotMatched && (
+                <div className="px-6 pb-6 pt-2 border-t border-[#142B3B]/10 space-y-3">
+                  {result.notMatched.map((item) => (
+                    <div
+                      key={item.slug}
+                      className="rounded-lg bg-[#F7F5EF] p-3.5 border border-[#142B3B]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                    >
+                      <div>
+                        <p className="text-sm font-semibold text-[#0C1B29]">{item.name}</p>
+                        <p className="text-xs text-[#273642] mt-0.5">
+                          {item.reasons.join(' ')}
+                        </p>
+                      </div>
+                      <Link
+                        to={`/schemes/${item.slug}`}
+                        className="text-xs font-semibold text-[#12736B] hover:underline whitespace-nowrap shrink-0"
+                      >
+                        View Details →
+                      </Link>
                     </div>
                   ))}
                 </div>
-              ) : (
-                <div className="bg-white rounded-xl border border-[#142B3B]/12 p-6 text-sm text-[#273642]">
-                  No schemes in our current verified database matched all of your selected criteria directly. Please review the full{' '}
-                  <Link to="/schemes" className="font-semibold text-[#12736B] hover:underline">
-                    scheme directory
-                  </Link>{' '}
-                  or check{' '}
-                  <SafeExternalLink
-                    href="https://www.myscheme.gov.in/"
-                    className="font-semibold text-[#12736B] hover:underline"
-                  >
-                    myScheme.gov.in
-                  </SafeExternalLink>
-                  .
-                </div>
               )}
-            </>
-          ) : (
-            <div className="bg-white rounded-xl border border-[#142B3B]/12 p-8">
-              <h2 className="text-lg font-semibold text-[#0C1B29] mb-2">
-                How Eligibility Matching Works
-              </h2>
-              <p className="text-sm text-[#273642] leading-relaxed mb-4">
-                Complete the form on the left and click <strong>Check Potential Schemes</strong>. SchemeSaathi will:
-              </p>
-              <ul className="list-disc pl-5 space-y-2 text-sm text-[#273642]">
-                <li>Compare your answers solely against verified scheme records.</li>
-                <li>Highlight which conditions appear to match your profile.</li>
-                <li>Clearly point out missing details (such as land records, SECC listing, or institute verification).</li>
-                <li>Provide direct official government source links without guaranteeing approval.</li>
-              </ul>
             </div>
           )}
         </div>
-      </div>
+      )}
     </div>
   );
 }

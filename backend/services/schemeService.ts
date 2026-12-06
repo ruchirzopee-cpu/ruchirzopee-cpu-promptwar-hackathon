@@ -131,126 +131,180 @@ export async function getSchemeBySlug(slug: string): Promise<SchemeRecord | unde
 export interface SchemeMatchResult {
   scheme: SchemeRecord;
   matchedConditions: string[];
-  missingOrCheckPoints: string[];
+  unknownConditions: string[];
+  notSatisfiedConditions: string[];
   score: number;
+}
+
+export interface EligibilityEvaluationResult {
+  matched: SchemeMatchResult[];
+  notMatched: Array<{
+    name: string;
+    slug: string;
+    reasons: string[];
+  }>;
 }
 
 export async function matchVerifiedSchemesForProfile(
   profile: EligibilityProfileInput
 ): Promise<SchemeMatchResult[]> {
+  const evaluated = await evaluateVerifiedSchemesForProfile(profile);
+  return evaluated.matched;
+}
+
+export async function evaluateVerifiedSchemesForProfile(
+  profile: EligibilityProfileInput
+): Promise<EligibilityEvaluationResult> {
   const verifiedSchemes = await getVerifiedSchemes();
-  const matches: SchemeMatchResult[] = [];
+  const matched: SchemeMatchResult[] = [];
+  const notMatched: Array<{ name: string; slug: string; reasons: string[] }> = [];
 
   for (const scheme of verifiedSchemes) {
     const rules = scheme.eligibility_rules;
     const matchedConditions: string[] = [];
-    const missingOrCheckPoints: string[] = [];
-    let excluded = false;
+    const unknownConditions: string[] = [];
+    const notSatisfiedConditions: string[] = [];
+    const exclusionReasons: string[] = [];
     let score = 0;
 
-    // 1. State check
+    // 1. State / UT check
     if (rules.states && rules.states.length > 0) {
       if (rules.states.includes('All India')) {
-        matchedConditions.push(`Available across India (includes ${profile.state}).`);
+        matchedConditions.push(`Coverage: Available across India (includes ${profile.state}).`);
         score += 1;
       } else if (
         rules.states.some((s) => s.toLowerCase() === profile.state.toLowerCase())
       ) {
-        matchedConditions.push(`Specifically available for residents of ${profile.state}.`);
+        matchedConditions.push(`Coverage: Specifically applicable to residents of ${profile.state}.`);
         score += 3;
       } else {
-        excluded = true;
+        exclusionReasons.push(
+          `Not Satisfied: Restricted to ${rules.states.join(', ')} (selected: ${profile.state}).`
+        );
       }
+    } else {
+      unknownConditions.push('Unknown: State-specific applicability is not specified in rules.');
     }
 
     // 2. Student status check
+    const isStudent = profile.studentStatus === 'Yes (School / College Student)';
     if (rules.student_required === true) {
-      if (profile.studentStatus === 'Yes (School / College Student)') {
-        matchedConditions.push('Matches your current student status.');
+      if (isStudent) {
+        matchedConditions.push('Student Status: Matches current school/college enrolment requirement.');
         score += 3;
       } else {
-        excluded = true;
+        exclusionReasons.push('Not Satisfied: Requires applicant to be a currently enrolled student.');
       }
+    } else if (rules.student_required === false && isStudent) {
+      notSatisfiedConditions.push(
+        'Check Required: Typically intended for non-student applicants (check official guidelines if applying alongside studies).'
+      );
     }
 
     // 3. Age group check
-    if (!excluded && rules.age_groups && rules.age_groups.length > 0) {
+    if (rules.age_groups && rules.age_groups.length > 0) {
       if (rules.age_groups.includes(profile.ageGroup)) {
-        matchedConditions.push(`Age group (${profile.ageGroup}) aligns with scheme guidelines.`);
+        matchedConditions.push(`Age Group: ${profile.ageGroup} falls within the scheme's notified age range.`);
         score += 2;
       } else {
-        excluded = true;
+        exclusionReasons.push(
+          `Not Satisfied: Age group ${profile.ageGroup} is outside the notified range (${rules.age_groups.join(', ')}).`
+        );
       }
+    } else {
+      unknownConditions.push('Unknown: Age criteria must be confirmed on the official portal.');
     }
 
     // 4. Occupation check
-    if (!excluded && rules.occupations && rules.occupations.length > 0) {
+    if (rules.occupations && rules.occupations.length > 0) {
       if (rules.occupations.includes(profile.occupation)) {
-        matchedConditions.push(`Occupation (${profile.occupation}) aligns with target beneficiaries.`);
+        matchedConditions.push(`Occupation: "${profile.occupation}" aligns with target beneficiaries.`);
         score += 3;
-      } else if (
-        profile.studentStatus === 'Yes (School / College Student)' &&
-        rules.occupations.includes('Student')
-      ) {
-        matchedConditions.push('Student status aligns with scheme target audience.');
+      } else if (isStudent && rules.occupations.includes('Student')) {
+        matchedConditions.push('Occupation / Status: Enrolled student aligns with target beneficiaries.');
         score += 2;
+      } else if (scheme.slug === 'pm-kisan-samman-nidhi' || scheme.slug === 'pm-svanidhi') {
+        exclusionReasons.push(
+          `Not Satisfied: Specifically limited to ${scheme.target_audience} (selected occupation: ${profile.occupation}).`
+        );
       } else {
-        // Not a primary occupation match; exclude if scheme is occupation-specific like PM-KISAN
-        if (scheme.slug === 'pm-kisan-samman-nidhi' || scheme.slug === 'pm-svanidhi') {
-          excluded = true;
-        }
+        notSatisfiedConditions.push(
+          `Not Matched Directly: Primary target occupations list ${rules.occupations.slice(0, 3).join(', ')}.`
+        );
       }
+    } else {
+      unknownConditions.push('Unknown: Occupation eligibility was not specified in rule metadata.');
     }
 
     // 5. Income range check
-    if (!excluded && rules.income_ranges && rules.income_ranges.length > 0) {
+    if (rules.income_ranges && rules.income_ranges.length > 0) {
       if (rules.income_ranges.includes(profile.incomeRange)) {
-        matchedConditions.push(`Reported annual family income (${profile.incomeRange}) fits typical guidelines.`);
+        matchedConditions.push(`Income Range: Reported income (${profile.incomeRange}) fits typical guideline brackets.`);
         score += 2;
       } else {
-        missingOrCheckPoints.push(
-          `Confirm exact income ceiling on the official portal (your selected range: ${profile.incomeRange}).`
+        notSatisfiedConditions.push(
+          `Not Satisfied / Verify Limit: Selected income (${profile.incomeRange}) may exceed standard ceilings; confirm exact limits on the official portal.`
         );
       }
+    } else {
+      unknownConditions.push('Unknown: Exact income limit depends on sub-scheme or state circular.');
     }
 
-    // 6. Beneficiary category (voluntary)
-    if (!excluded && rules.beneficiary_categories && rules.beneficiary_categories.length > 0) {
+    // 6. Voluntary beneficiary category check
+    if (rules.beneficiary_categories && rules.beneficiary_categories.length > 0) {
       if (profile.beneficiaryCategory && profile.beneficiaryCategory !== 'Prefer not to say') {
         if (rules.beneficiary_categories.includes(profile.beneficiaryCategory)) {
           matchedConditions.push(
-            `Voluntary category (${profile.beneficiaryCategory}) matches listed beneficiary groups.`
+            `Beneficiary Category: Voluntary selection (${profile.beneficiaryCategory}) aligns with listed beneficiary groups.`
           );
           score += 2;
         } else if (scheme.slug === 'stand-up-india') {
-          excluded = true;
+          exclusionReasons.push(
+            `Not Satisfied: Restricted strictly to SC, ST, and/or Women entrepreneurs (selected: ${profile.beneficiaryCategory}).`
+          );
         } else {
-          missingOrCheckPoints.push(
-            `Verify category-specific provisions for "${profile.beneficiaryCategory}" on the official portal.`
+          notSatisfiedConditions.push(
+            `Check Category Rules: Selected category (${profile.beneficiaryCategory}) may have different sub-scheme terms; confirm on official portal.`
           );
         }
       } else {
-        missingOrCheckPoints.push(
-          'Beneficiary category was not specified; some sub-schemes depend on SC/ST/OBC/Minority/Women or SECC criteria.'
+        unknownConditions.push(
+          'Unknown: Beneficiary category was not provided (optional); eligibility for reserved or priority sub-schemes cannot be checked here.'
         );
       }
     }
 
-    if (!excluded && matchedConditions.length > 0 && score >= 4) {
-      if (rules.summary_note) {
-        missingOrCheckPoints.push(rules.summary_note);
-      }
-      missingOrCheckPoints.push(
-        'Additional documents or local verification (such as land records, SECC listing, or institute verification) must be confirmed with the official authority.'
-      );
-      matches.push({
+    // Explicit scheme-specific uncollected verification conditions (never invent)
+    unknownConditions.push(
+      'Unknown: Field-level records (e.g., landholding record, SECC 2011 listing, academic marksheet, or official income certificate) are not collected by SchemeSaathi and require authority verification.'
+    );
+    if (rules.summary_note) {
+      unknownConditions.push(`Scheme Note: ${rules.summary_note}`);
+    }
+
+    if (exclusionReasons.length === 0 && score >= 4) {
+      matched.push({
         scheme,
         matchedConditions,
-        missingOrCheckPoints,
+        unknownConditions,
+        notSatisfiedConditions,
         score,
+      });
+    } else {
+      notMatched.push({
+        name: scheme.name,
+        slug: scheme.slug,
+        reasons:
+          exclusionReasons.length > 0
+            ? exclusionReasons
+            : ['Did not meet enough matching criteria for your selected profile.'],
       });
     }
   }
 
-  return matches.sort((a, b) => b.score - a.score).slice(0, 6);
+  return {
+    matched: matched.sort((a, b) => b.score - a.score),
+    notMatched,
+  };
 }
+

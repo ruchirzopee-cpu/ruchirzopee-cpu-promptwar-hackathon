@@ -314,7 +314,7 @@ export async function getEligibilityGuidance(
     official_source_url: m.scheme.official_source_url,
     official_application_url: m.scheme.official_application_url,
     matched_conditions: m.matchedConditions,
-    conditions_to_verify: m.missingOrCheckPoints,
+    conditions_to_verify: [...m.unknownConditions, ...m.notSatisfiedConditions],
     eligibility_rules_list: m.scheme.eligibility,
   }));
 
@@ -346,7 +346,7 @@ Instructions:
     matched_records: matched.map((m) => ({
       scheme: m.scheme,
       matchedConditions: m.matchedConditions,
-      missingOrCheckPoints: m.missingOrCheckPoints,
+      missingOrCheckPoints: [...m.unknownConditions, ...m.notSatisfiedConditions],
     })),
   };
 }

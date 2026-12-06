@@ -1,5 +1,6 @@
 import type {
   EligibilityAIResponse,
+  RuleBasedEligibilityResponse,
   SchemeRecord,
   StructuredAIResponse,
 } from '../types/scheme';
@@ -127,6 +128,20 @@ export async function checkEligibilityHelp(params: {
   language: string;
 }): Promise<EligibilityAIResponse> {
   return requestJson<EligibilityAIResponse>('/api/ai/eligibility-help', {
+    method: 'POST',
+    body: JSON.stringify(params),
+  });
+}
+
+export async function runRuleBasedEligibilityCheck(params: {
+  ageGroup: string;
+  state: string;
+  occupation: string;
+  studentStatus: string;
+  incomeRange: string;
+  beneficiaryCategory?: string;
+}): Promise<RuleBasedEligibilityResponse> {
+  return requestJson<RuleBasedEligibilityResponse>('/api/schemes/eligibility-check', {
     method: 'POST',
     body: JSON.stringify(params),
   });

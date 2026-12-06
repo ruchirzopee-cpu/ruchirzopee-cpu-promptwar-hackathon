@@ -1,6 +1,13 @@
 import type { Request, Response } from 'express';
-import { sanitizeText } from '../middleware/security.ts';
-import { getSchemeBySlug, listSchemes } from '../services/schemeService.ts';
+import {
+  containsSensitiveIdentifier,
+  sanitizeText,
+} from '../middleware/security.ts';
+import {
+  evaluateVerifiedSchemesForProfile,
+  getSchemeBySlug,
+  listSchemes,
+} from '../services/schemeService.ts';
 
 export async function handleListSchemes(req: Request, res: Response) {
   try {
@@ -54,6 +61,57 @@ export async function handleListSchemes(req: Request, res: Response) {
   } catch (err) {
     console.error('Failed to list schemes:', err);
     return res.status(500).json({ error: 'Unable to load schemes at this moment.' });
+  }
+}
+
+export async function handleEligibilityCheck(req: Request, res: Response) {
+  try {
+    const ageGroup = sanitizeText(req.body?.ageGroup, 40);
+    const state = sanitizeText(req.body?.state, 60);
+    const occupation = sanitizeText(req.body?.occupation, 80);
+    const studentStatus = sanitizeText(req.body?.studentStatus, 60);
+    const incomeRange = sanitizeText(req.body?.incomeRange, 60);
+    const beneficiaryCategory = sanitizeText(req.body?.beneficiaryCategory, 60);
+
+    if (!ageGroup || !state || !occupation || !studentStatus || !incomeRange) {
+      return res.status(400).json({
+        error: 'Please complete all required non-sensitive eligibility questions.',
+      });
+    }
+
+    const combined = [
+      ageGroup,
+      state,
+      occupation,
+      studentStatus,
+      incomeRange,
+      beneficiaryCategory,
+    ].join(' ');
+    if (containsSensitiveIdentifier(combined)) {
+      return res.status(400).json({
+        error: 'For your privacy, do not submit Aadhaar, PAN, or bank account numbers.',
+      });
+    }
+
+    const evaluation = await evaluateVerifiedSchemesForProfile({
+      ageGroup,
+      state,
+      occupation,
+      studentStatus,
+      incomeRange,
+      beneficiaryCategory,
+      language: 'English',
+    });
+
+    return res.json({
+      matched: evaluation.matched,
+      notMatched: evaluation.notMatched,
+      disclaimer:
+        'This comparison uses transparent rule-based matching against verified scheme records. Missing or unverified criteria are labelled Unknown. SchemeSaathi never guarantees eligibility; final eligibility is determined solely by the concerned government authority.',
+    });
+  } catch (err) {
+    console.error('Rule-based eligibility check error:', err);
+    return res.status(500).json({ error: 'Unable to evaluate eligibility rules right now.' });
   }
 }
 
