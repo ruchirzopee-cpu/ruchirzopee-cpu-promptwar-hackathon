@@ -1,34 +1,33 @@
 @import "tailwindcss";
 
 @theme {
-  --color-navy-main: #071522;
-  --color-navy-secondary: #0B1D2B;
-  --color-navy-card: #102333;
-  --color-deep-ocean: #102D46;
-  --color-steel-blue: #28618A;
-  --color-silver-blue: #83B9E8;
-  --color-soft-silver: #DCE6EF;
-  --color-text-main: #F4F7FA;
-  --color-text-secondary: #A9BDCE;
-  --color-border-navy: #29465B;
-  --font-display: "Plus Jakarta Sans", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Gujarati", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Gurmukhi", "Noto Sans Oriya", "Noto Sans Arabic", "Noto Sans Ol Chiki", "Noto Sans Meetei Mayek", system-ui, sans-serif;
-  --font-sans: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Gujarati", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Gurmukhi", "Noto Sans Oriya", "Noto Sans Arabic", "Noto Sans Ol Chiki", "Noto Sans Meetei Mayek", system-ui, sans-serif;
+  --color-rose-bg: #100D0F;
+  --color-rose-secondary: #191416;
+  --color-rose-card: #21191C;
+  --color-rose-gold: #D99591;
+  --color-rose-soft: #E9B5AE;
+  --color-rose-muted: #A87575;
+  --color-text-main: #F7F1F0;
+  --color-text-secondary: #BEB1B0;
+  --color-border-rose: #3A292D;
+  --font-display: "Manrope", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Gujarati", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Gurmukhi", "Noto Sans Oriya", "Noto Sans Arabic", "Noto Sans Ol Chiki", "Noto Sans Meetei Mayek", system-ui, sans-serif;
+  --font-sans: "Manrope", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Gujarati", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Gurmukhi", "Noto Sans Oriya", "Noto Sans Arabic", "Noto Sans Ol Chiki", "Noto Sans Meetei Mayek", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #071522;
-    color: #F4F7FA;
+    background-color: #100D0F;
+    color: #F7F1F0;
     color-scheme: dark;
     scroll-behavior: smooth;
     overflow-x: clip;
   }
 
   body {
-    background-color: #071522;
-    color: #F4F7FA;
+    background-color: #100D0F;
+    color: #F7F1F0;
     overflow-x: clip;
   }
 
@@ -39,12 +38,12 @@
   }
 
   option {
-    background-color: #102333;
-    color: #F4F7FA;
+    background-color: #21191C;
+    color: #F7F1F0;
   }
 
   :focus-visible {
-    outline: 2px solid #83B9E8;
+    outline: 2px solid #D99591;
     outline-offset: 2px;
   }
 }

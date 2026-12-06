@@ -99,25 +99,25 @@ export default function AssistantPage() {
     <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
         <div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-[#F4F7FA] tracking-tight">
+          <h1 className="text-3xl sm:text-4xl font-bold text-[#F7F1F0] tracking-tight">
             {ui.assistant.title}
           </h1>
-          <p className="text-sm sm:text-base text-[#A9BDCE] mt-1.5 max-w-2xl">
+          <p className="text-sm sm:text-base text-[#BEB1B0] mt-1.5 max-w-2xl">
             {ui.assistant.subtitle}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <div className="flex items-center gap-2 bg-[#102333] border border-[#29465B] rounded-lg px-3 py-2">
-            <Globe className="w-4 h-4 text-[#83B9E8]" aria-hidden="true" />
-            <label htmlFor="chat-language" className="text-xs font-medium text-[#A9BDCE]">
+          <div className="flex items-center gap-2 bg-[#21191C] border border-[#3A292D] rounded-lg px-3 py-2">
+            <Globe className="w-4 h-4 text-[#D99591]" aria-hidden="true" />
+            <label htmlFor="chat-language" className="text-xs font-medium text-[#BEB1B0]">
               {ui.common.languageLabel}
             </label>
             <select
               id="chat-language"
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
-              className="text-xs font-semibold text-[#F4F7FA] bg-transparent focus:outline-none cursor-pointer"
+              className="text-xs font-semibold text-[#F7F1F0] bg-transparent focus:outline-none cursor-pointer"
             >
               {INDIAN_LANGUAGES.map((lang) => (
                 <option key={lang.code} value={lang.name}>
@@ -136,9 +136,9 @@ export default function AssistantPage() {
               setMessages([]);
               setError('');
             }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#29465B] bg-[#102333] text-xs font-semibold text-[#F4F7FA] hover:bg-[#0B1D2B] hover:border-[#83B9E8]/55 disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#3A292D] bg-[#21191C] text-xs font-semibold text-[#F7F1F0] hover:bg-[#191416] hover:border-[#D99591]/55 disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed transition-colors"
           >
-            <Trash2 className="w-3.5 h-3.5 text-[#83B9E8]" aria-hidden="true" />
+            <Trash2 className="w-3.5 h-3.5 text-[#D99591]" aria-hidden="true" />
             {ui.assistant.clearConversation}
           </button>
         </div>
@@ -146,12 +146,12 @@ export default function AssistantPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Suggested Questions Sidebar */}
-        <aside className="lg:col-span-4 bg-[#102333] rounded-xl border border-[#29465B] shadow-[0_12px_32px_rgba(2,10,18,0.4)] p-5 space-y-4">
+        <aside className="lg:col-span-4 bg-[#21191C]/90 backdrop-blur-sm rounded-xl border border-[#3A292D] shadow-[0_12px_32px_rgba(8,5,7,0.42)] p-5 space-y-4">
           <div>
-            <h2 className="text-sm font-semibold text-[#F4F7FA]">
+            <h2 className="text-sm font-semibold text-[#F7F1F0]">
               {ui.assistant.suggestedTitle}
             </h2>
-            <p className="text-xs text-[#A9BDCE] mt-1">
+            <p className="text-xs text-[#BEB1B0] mt-1">
               {ui.assistant.suggestedHintPrefix} {language}.
             </p>
           </div>
@@ -170,30 +170,30 @@ export default function AssistantPage() {
                   }
                   void sendMessage(q, nextLang);
                 }}
-                className="w-full text-start px-3.5 py-2.5 rounded-lg bg-[#0B1D2B] hover:bg-[#102D46] border border-[#29465B] hover:border-[#83B9E8]/60 text-xs sm:text-sm text-[#F4F7FA] transition-colors cursor-pointer disabled:opacity-50"
+                className="w-full text-start px-3.5 py-2.5 rounded-lg bg-[#191416] hover:bg-[#352126]/65 border border-[#3A292D] hover:border-[#D99591]/60 text-xs sm:text-sm text-[#F7F1F0] transition-colors cursor-pointer disabled:opacity-50"
               >
                 {q}
               </button>
             ))}
           </div>
 
-          <div className="pt-3 border-t border-[#29465B] text-xs text-[#A9BDCE]/85 leading-relaxed">
+          <div className="pt-3 border-t border-[#3A292D] text-xs text-[#BEB1B0]/85 leading-relaxed">
             {ui.assistant.privacyNote}
           </div>
         </aside>
 
         {/* Chat Workspace */}
-        <section className="lg:col-span-8 bg-[#102333] rounded-xl border border-[#29465B] shadow-[0_12px_32px_rgba(2,10,18,0.42)] flex flex-col min-h-[540px] max-h-[75vh]">
+        <section className="lg:col-span-8 bg-[#21191C]/90 backdrop-blur-sm rounded-xl border border-[#3A292D] shadow-[0_12px_32px_rgba(8,5,7,0.45)] flex flex-col min-h-[540px] max-h-[75vh]">
           <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
             {messages.length === 0 && !loading ? (
               <div className="py-12 text-center max-w-md mx-auto">
-                <div className="w-11 h-11 rounded-xl bg-[#102D46] border border-[#83B9E8]/40 text-[#83B9E8] flex items-center justify-center mx-auto mb-4 shadow-[0_0_20px_rgba(131,185,232,0.16)]">
+                <div className="w-11 h-11 rounded-xl bg-[#352126] border border-[#D99591]/40 text-[#D99591] flex items-center justify-center mx-auto mb-4 shadow-[0_0_20px_rgba(217,149,145,0.14)]">
                   <Bot className="w-5 h-5" aria-hidden="true" />
                 </div>
-                <p className="text-base font-semibold text-[#F4F7FA]">
+                <p className="text-base font-semibold text-[#F7F1F0]">
                   {ui.assistant.emptyTitle}
                 </p>
-                <p className="text-sm text-[#A9BDCE] mt-2 leading-relaxed">
+                <p className="text-sm text-[#BEB1B0] mt-2 leading-relaxed">
                   {ui.assistant.emptyDesc}
                 </p>
               </div>
@@ -208,37 +208,37 @@ export default function AssistantPage() {
                   }
                 >
                   {msg.role === 'assistant' && (
-                    <div className="w-8 h-8 rounded-lg bg-[#102D46] border border-[#83B9E8]/35 text-[#83B9E8] flex items-center justify-center shrink-0 mt-1">
+                    <div className="w-8 h-8 rounded-lg bg-[#352126] border border-[#D99591]/35 text-[#D99591] flex items-center justify-center shrink-0 mt-1">
                       <Bot className="w-4 h-4" aria-hidden="true" />
                     </div>
                   )}
 
                   {msg.role === 'user' ? (
                     <div className="max-w-[82%] space-y-1 text-end">
-                      <div className="rounded-2xl rounded-ee-sm bg-[#102D46] border border-[#83B9E8]/40 text-[#F4F7FA] shadow-[0_6px_18px_rgba(2,10,18,0.3)] px-4 py-3 text-sm leading-relaxed text-start">
+                      <div className="rounded-2xl rounded-ee-sm bg-[#352126] border border-[#D99591]/40 text-[#F7F1F0] shadow-[0_6px_18px_rgba(8,5,7,0.35)] px-4 py-3 text-sm leading-relaxed text-start">
                         {msg.text}
                       </div>
-                      <span className="block text-[11px] text-[#A9BDCE]/75 tabular-nums">
+                      <span className="block text-[11px] text-[#BEB1B0]/75 tabular-nums">
                         {ui.assistant.youLabel} · {msg.timestamp}
                       </span>
                     </div>
                   ) : (
                     <div className="flex-1 min-w-0 space-y-1">
-                      <div className="rounded-2xl rounded-ss-sm bg-[#0B1D2B] border border-[#29465B] p-5">
+                      <div className="rounded-2xl rounded-ss-sm bg-[#191416] border border-[#3A292D] p-5">
                         {msg.structured ? (
                           <StructuredAiPanel data={msg.structured} />
                         ) : (
-                          <p className="text-sm text-[#F4F7FA]">{msg.text}</p>
+                          <p className="text-sm text-[#F7F1F0]">{msg.text}</p>
                         )}
                       </div>
-                      <span className="block text-[11px] text-[#A9BDCE]/75 tabular-nums">
+                      <span className="block text-[11px] text-[#BEB1B0]/75 tabular-nums">
                         {ui.assistant.assistantLabel} · {msg.timestamp}
                       </span>
                     </div>
                   )}
 
                   {msg.role === 'user' && (
-                    <div className="w-8 h-8 rounded-lg bg-[#83B9E8] text-[#071522] flex items-center justify-center shrink-0 mb-5">
+                    <div className="w-8 h-8 rounded-lg bg-[#E9B5AE] text-[#100D0F] flex items-center justify-center shrink-0 mb-5">
                       <User className="w-4 h-4" aria-hidden="true" />
                     </div>
                   )}
@@ -248,14 +248,14 @@ export default function AssistantPage() {
 
             {loading && (
               <div className="flex items-start gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-[#102D46] border border-[#83B9E8]/35 text-[#83B9E8] flex items-center justify-center shrink-0 mt-1">
+                <div className="w-8 h-8 rounded-lg bg-[#352126] border border-[#D99591]/35 text-[#D99591] flex items-center justify-center shrink-0 mt-1">
                   <Bot className="w-4 h-4" aria-hidden="true" />
                 </div>
-                <div className="rounded-2xl rounded-ss-sm bg-[#0B1D2B] border border-[#29465B] px-5 py-4 flex items-center gap-3 text-sm text-[#F4F7FA]">
+                <div className="rounded-2xl rounded-ss-sm bg-[#191416] border border-[#3A292D] px-5 py-4 flex items-center gap-3 text-sm text-[#F7F1F0]">
                   <span className="inline-flex items-center gap-1" aria-hidden="true">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#83B9E8] animate-bounce [animation-delay:-0.3s]" />
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#83B9E8] animate-bounce [animation-delay:-0.15s]" />
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#83B9E8] animate-bounce" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#D99591] animate-bounce [animation-delay:-0.3s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#D99591] animate-bounce [animation-delay:-0.15s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#D99591] animate-bounce" />
                   </span>
                   <span>
                     {ui.assistant.loadingPrefix} {language}...
@@ -265,7 +265,7 @@ export default function AssistantPage() {
             )}
 
             {error && (
-              <div className="rounded-xl bg-[#24131A] border border-rose-400/40 p-4 text-sm text-rose-200">
+              <div className="rounded-xl bg-[#251218] border border-rose-400/40 p-4 text-sm text-rose-200">
                 {error}
               </div>
             )}
@@ -275,7 +275,7 @@ export default function AssistantPage() {
 
           <form
             onSubmit={handleSubmit}
-            className="p-4 border-t border-[#29465B] bg-[#102333] rounded-b-xl flex gap-2.5"
+            className="p-4 border-t border-[#3A292D] bg-[#21191C] rounded-b-xl flex gap-2.5"
           >
             <input
               type="text"
@@ -283,12 +283,12 @@ export default function AssistantPage() {
               onChange={(e) => setInput(e.target.value)}
               placeholder={`${ui.assistant.inputPlaceholderPrefix} ${language}...`}
               aria-label={ui.assistant.inputAriaLabel}
-              className="flex-1 h-11 px-4 rounded-lg bg-[#0B1D2B] border border-[#29465B] text-sm text-[#F4F7FA] placeholder:text-[#A9BDCE]/65 focus:bg-[#102333] focus:border-[#83B9E8] focus:outline-none"
+              className="flex-1 h-11 px-4 rounded-lg bg-[#191416] border border-[#3A292D] text-sm text-[#F7F1F0] placeholder:text-[#BEB1B0]/65 focus:bg-[#21191C] focus:border-[#D99591] focus:outline-none"
             />
             <button
               type="submit"
               disabled={loading || !input.trim()}
-              className="inline-flex items-center gap-2 h-11 px-5 rounded-lg bg-[#83B9E8] hover:bg-[#DCE6EF] disabled:opacity-50 text-[#071522] text-sm font-semibold shadow-[0_4px_14px_rgba(131,185,232,0.2)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-2 h-11 px-5 rounded-lg bg-[#E9B5AE] hover:bg-[#D99591] disabled:opacity-50 text-[#100D0F] text-sm font-semibold shadow-[0_4px_14px_rgba(217,149,145,0.2)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>{ui.assistant.sendButton}</span>
               <Send className="w-4 h-4 rtl:rotate-180" aria-hidden="true" />
