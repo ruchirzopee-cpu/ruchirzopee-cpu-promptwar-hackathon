@@ -45,7 +45,7 @@ const PREVIEW_QUESTIONS = [
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const { language } = useLanguage();
+  const { language, ui } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
   const [featuredSchemes, setFeaturedSchemes] = useState<SchemeRecord[]>([]);
   const [loadingSchemes, setLoadingSchemes] = useState(true);
@@ -108,15 +108,15 @@ export default function HomePage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
             <div className="lg:col-span-6 flex flex-col justify-center">
               <p className="text-xs font-semibold text-[#12736B] tracking-wide mb-3">
-                Citizen Welfare Guide · 22 Scheduled Indian Languages & English
+                {ui.hero.kicker}
               </p>
 
               <h1 className="text-[clamp(2.25rem,4vw,3.4rem)] font-bold text-[#0C1B29] leading-[1.12] tracking-tight mb-4">
-                Government Schemes, Made Simple.
+                {ui.hero.title}
               </h1>
 
               <p className="text-base sm:text-lg text-[#273642] leading-relaxed mb-6 max-w-xl">
-                Discover government benefits, understand eligibility and access opportunities made for you.
+                {ui.hero.subtitle}
               </p>
 
               {/* Prominent AI-Powered Search Bar */}
@@ -126,23 +126,23 @@ export default function HomePage() {
               >
                 <div className="relative flex-1">
                   <Search
-                    className="w-4 h-4 text-[#12736B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-4 h-4 text-[#12736B] absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                     aria-hidden="true"
                   />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Ask AI Search: e.g. 'scholarships for students' or 'farmer support'"
+                    placeholder={ui.hero.searchPlaceholder}
                     aria-label="Search government schemes with AI"
-                    className="w-full h-12 pl-10 pr-4 rounded-lg bg-white border border-transparent text-sm text-[#0C1B29] placeholder:text-[#273642]/55 focus:border-[#168C83] focus:outline-none"
+                    className="w-full h-12 ps-10 pe-4 rounded-lg bg-white border border-transparent text-sm text-[#0C1B29] placeholder:text-[#273642]/55 focus:border-[#168C83] focus:outline-none"
                   />
                 </div>
                 <button
                   type="submit"
                   className="h-12 px-5 rounded-lg bg-[#12736B] hover:bg-[#0E5D57] text-white text-sm font-semibold transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  AI Search
+                  {ui.hero.searchButton}
                 </button>
               </form>
 
@@ -152,14 +152,14 @@ export default function HomePage() {
                   to="/eligibility"
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#142B3B] hover:bg-[#0C1B29] text-white text-sm font-semibold transition-colors duration-150 whitespace-nowrap"
                 >
-                  Find My Benefits
+                  {ui.hero.primaryCta}
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
                 <Link
                   to="/schemes"
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#D9F0EB] hover:bg-[#c5e8e0] text-[#0C1B29] text-sm font-semibold transition-colors duration-150 whitespace-nowrap"
                 >
-                  Explore Schemes
+                  {ui.hero.secondaryCta}
                 </Link>
               </div>
             </div>
@@ -191,10 +191,10 @@ export default function HomePage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
             <h2 className="text-2xl sm:text-3xl font-bold text-[#0C1B29] tracking-tight">
-              Popular Scheme Categories
+              {ui.sections.categoriesTitle}
             </h2>
             <p className="text-sm text-[#273642] mt-1.5">
-              Browse verified Central and State welfare initiatives organized by citizen need.
+              {ui.sections.categoriesSubtitle}
             </p>
           </div>
           <Link
@@ -312,10 +312,10 @@ export default function HomePage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
             <h2 className="text-2xl sm:text-3xl font-bold text-[#0C1B29] tracking-tight">
-              Featured Verified Schemes
+              {ui.sections.featuredTitle}
             </h2>
             <p className="text-sm text-[#273642] mt-1.5">
-              Every record below includes an official government source link and verification date.
+              {ui.sections.featuredSubtitle}
             </p>
           </div>
           <Link
@@ -349,7 +349,7 @@ export default function HomePage() {
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
           <div className="max-w-2xl mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              How SchemeSaathi Works
+              {ui.sections.howItWorksTitle}
             </h2>
             <p className="text-sm text-white/80 mt-2">
               Three straightforward steps to understand benefits without middlemen or confusing legal jargon.

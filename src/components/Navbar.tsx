@@ -4,17 +4,17 @@ import { Link, NavLink } from 'react-router-dom';
 import { useLanguage } from '../hooks/useLanguage';
 import { INDIAN_LANGUAGES } from '../utils/languages';
 
-const NAV_ITEMS = [
-  { to: '/', label: 'Home' },
-  { to: '/schemes', label: 'Explore Schemes' },
-  { to: '/eligibility', label: 'Eligibility Finder' },
-  { to: '/assistant', label: 'AI Assistant' },
-  { to: '/simplifier', label: 'Simplifier' },
-];
-
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, ui } = useLanguage();
+
+  const navItems = [
+    { to: '/', label: ui.nav.home },
+    { to: '/schemes', label: ui.nav.explore },
+    { to: '/eligibility', label: ui.nav.eligibility },
+    { to: '/assistant', label: ui.nav.assistant },
+    { to: '/simplifier', label: ui.nav.simplifier },
+  ];
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-[#142B3B]/10">
@@ -36,7 +36,7 @@ export default function Navbar() {
           aria-label="Main Navigation"
           className="hidden lg:flex items-center gap-6 text-sm font-medium text-[#273642]"
         >
-          {NAV_ITEMS.map((item) => (
+          {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -92,7 +92,7 @@ export default function Navbar() {
       {/* Mobile navigation drawer */}
       {mobileOpen && (
         <div className="lg:hidden border-t border-[#142B3B]/10 bg-white px-4 py-3 space-y-2">
-          {NAV_ITEMS.map((item) => (
+          {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}

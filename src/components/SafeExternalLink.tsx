@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 interface SafeExternalLinkProps {
   href: string;
   className?: string;
+  dir?: 'ltr' | 'auto';
   children: ReactNode;
 }
 
@@ -18,6 +19,7 @@ export function isSafeHttpUrl(url: string): boolean {
 export default function SafeExternalLink({
   href,
   className = '',
+  dir = 'ltr',
   children,
 }: SafeExternalLinkProps) {
   if (!isSafeHttpUrl(href)) {
@@ -29,6 +31,7 @@ export default function SafeExternalLink({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
+      dir={dir}
       className={className}
     >
       {children}

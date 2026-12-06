@@ -459,7 +459,17 @@ export default function EligibilityFinderPage() {
                 Translated Summary ({language})
               </h3>
               {translateError ? (
-                <p className="text-sm text-red-900">{translateError}</p>
+                <div className="rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-900 flex flex-wrap items-center justify-between gap-3">
+                  <span>{translateError}</span>
+                  <button
+                    type="button"
+                    onClick={handleTranslateResults}
+                    disabled={translating}
+                    className="px-3 py-1.5 rounded-md bg-white border border-red-300 text-xs font-semibold text-red-900 hover:bg-red-100 cursor-pointer disabled:opacity-60"
+                  >
+                    Retry Translation
+                  </button>
+                </div>
               ) : translatedSummary ? (
                 <StructuredAiPanel data={translatedSummary} />
               ) : null}

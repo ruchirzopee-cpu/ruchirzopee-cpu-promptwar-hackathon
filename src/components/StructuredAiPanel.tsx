@@ -1,6 +1,7 @@
 import { ExternalLink, Info } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { StructuredAIResponse } from '../types/scheme';
+import { getLanguageDirection } from '../utils/languages';
 import SafeExternalLink from './SafeExternalLink';
 
 interface StructuredAiPanelProps {
@@ -12,20 +13,35 @@ export default function StructuredAiPanel({
   data,
   isDocumentMode = false,
 }: StructuredAiPanelProps) {
+  const panelDir = getLanguageDirection(data.language);
+  const showAiTranslated =
+    Boolean(data.is_machine_translated) &&
+    Boolean(data.language) &&
+    data.language !== 'English';
+
   return (
-    <div className="space-y-5">
-      {data.is_machine_translated && data.language && data.language !== 'English' && (
+    <div dir={panelDir} className="space-y-5">
+      {showAiTranslated && (
         <div className="rounded-lg bg-[#D9F0EB]/60 border border-[#168C83]/25 px-4 py-2.5 text-xs text-[#0C1B29] flex items-start gap-2.5">
           <Info className="w-4 h-4 text-[#12736B] shrink-0 mt-0.5" aria-hidden="true" />
-          <span>
-            AI-generated explanation in <strong>{data.language}</strong>. Official scheme names and portal links remain preserved. Always confirm final terms on the official government website.
-          </span>
+          <div className="space-y-0.5">
+            <p className="font-semibold text-[#0C1B29]">
+              AI translated <span aria-hidden="true">·</span> {data.language}
+            </p>
+            <p className="text-[#273642]">
+              Official scheme names and government URLs remain preserved. Verify final criteria on the official source portal.
+            </p>
+          </div>
         </div>
       )}
 
       {isDocumentMode && (
         <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs text-amber-950">
-          This summary was generated from user-supplied text. SchemeSaathi has not independently verified pasted notices; confirm all dates and rules on official <span className="font-mono">.gov.in</span> portals.
+          This summary was generated from user-supplied text. SchemeSaathi has not independently verified pasted notices; confirm all dates and rules on official{' '}
+          <span dir="ltr" className="font-mono">
+            .gov.in
+          </span>{' '}
+          portals.
         </div>
       )}
 
@@ -45,7 +61,7 @@ export default function StructuredAiPanel({
                 className="flex flex-wrap items-center justify-between gap-2 text-sm bg-[#F7F5EF] rounded-lg px-3.5 py-2.5 border border-[#142B3B]/10"
               >
                 <div className="min-w-0">
-                  <span className="font-semibold text-[#0C1B29] block">
+                  <span dir="ltr" className="font-semibold text-[#0C1B29] block">
                     {item.name}
                   </span>
                   {item.match_reason && (
@@ -84,7 +100,7 @@ export default function StructuredAiPanel({
           <h4 className="text-xs font-semibold text-[#0C1B29] mb-2">
             {isDocumentMode ? 'Eligibility Requirements Mentioned' : 'Eligibility Notes'}
           </h4>
-          <ul className="list-disc pl-5 space-y-1.5 text-sm text-[#273642]">
+          <ul className="list-disc ps-5 space-y-1.5 text-sm text-[#273642]">
             {data.eligibility_notes.map((note, idx) => (
               <li key={idx}>{note}</li>
             ))}
@@ -97,7 +113,7 @@ export default function StructuredAiPanel({
           <h4 className="text-xs font-semibold text-[#0C1B29] mb-2">
             Information to Verify or Missing Details
           </h4>
-          <ul className="list-disc pl-5 space-y-1.5 text-sm text-[#273642]">
+          <ul className="list-disc ps-5 space-y-1.5 text-sm text-[#273642]">
             {data.missing_information.map((info, idx) => (
               <li key={idx}>{info}</li>
             ))}
@@ -110,7 +126,7 @@ export default function StructuredAiPanel({
           <h4 className="text-xs font-semibold text-[#0C1B29] mb-2">
             Mentioned Documents
           </h4>
-          <ul className="list-disc pl-5 space-y-1.5 text-sm text-[#273642]">
+          <ul className="list-disc ps-5 space-y-1.5 text-sm text-[#273642]">
             {data.extracted_documents.map((doc, idx) => (
               <li key={idx}>{doc}</li>
             ))}
@@ -123,7 +139,7 @@ export default function StructuredAiPanel({
           <h4 className="text-xs font-semibold text-[#0C1B29] mb-2">
             Application Instructions
           </h4>
-          <ol className="list-decimal pl-5 space-y-1.5 text-sm text-[#273642]">
+          <ol className="list-decimal ps-5 space-y-1.5 text-sm text-[#273642]">
             {data.application_instructions.map((step, idx) => (
               <li key={idx}>{step}</li>
             ))}
@@ -136,7 +152,7 @@ export default function StructuredAiPanel({
           <h4 className="text-xs font-semibold text-[#0C1B29] mb-2">
             Deadlines in Supplied Text
           </h4>
-          <ul className="list-disc pl-5 space-y-1.5 text-sm text-[#273642]">
+          <ul className="list-disc ps-5 space-y-1.5 text-sm text-[#273642]">
             {data.explicit_deadlines.map((deadline, idx) => (
               <li key={idx}>{deadline}</li>
             ))}

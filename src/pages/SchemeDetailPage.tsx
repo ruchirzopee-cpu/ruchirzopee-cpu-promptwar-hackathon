@@ -191,8 +191,15 @@ export default function SchemeDetailPage() {
               Generating simplified explanation in {language} while preserving official scheme names and portal links...
             </p>
           ) : aiError ? (
-            <div className="rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-900">
-              {aiError}
+            <div className="rounded-lg bg-red-50 border border-red-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <p className="text-sm text-red-900">{aiError}</p>
+              <button
+                type="button"
+                onClick={handleExplainInLanguage}
+                className="px-3.5 py-1.5 rounded-lg bg-[#142B3B] text-white text-xs font-semibold hover:bg-[#0C1B29] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Retry Translation
+              </button>
             </div>
           ) : aiExplanation ? (
             <StructuredAiPanel data={aiExplanation} />
