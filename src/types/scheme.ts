@@ -34,6 +34,7 @@ export interface SchemeRecord {
 }
 
 export interface StructuredAIResponse {
+  short_summary?: string;
   answer: string;
   relevant_schemes: Array<{
     name: string;

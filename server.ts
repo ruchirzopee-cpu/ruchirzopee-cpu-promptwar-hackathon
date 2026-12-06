@@ -21,7 +21,29 @@ async function startServer() {
   app.disable('x-powered-by');
   app.use(securityHeaders);
   app.use(createCorsMiddleware());
-  app.use(express.json({ limit: '32kb' }));
+  app.use(express.json({ limit: '48kb' }));
+
+  app.use(
+    (
+      err: unknown,
+      _req: express.Request,
+      res: express.Response,
+      next: express.NextFunction
+    ) => {
+      if (
+        err &&
+        typeof err === 'object' &&
+        'type' in err &&
+        (err as { type?: string }).type === 'entity.too.large'
+      ) {
+        return res.status(413).json({
+          error:
+            'Request payload exceeds the size limit. Please paste up to 8,000 characters at a time.',
+        });
+      }
+      return next(err);
+    }
+  );
 
   app.get('/api/health', (_req, res) => {
     res.json({

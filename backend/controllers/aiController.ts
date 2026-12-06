@@ -125,7 +125,14 @@ export async function handleTranslate(req: Request, res: Response) {
 
 export async function handleSimplifyDocument(req: Request, res: Response) {
   try {
-    const documentText = sanitizeText(req.body?.documentText, 8000);
+    const rawText = typeof req.body?.documentText === 'string' ? req.body.documentText.trim() : '';
+    if (rawText.length > 8000) {
+      return res.status(413).json({
+        error: 'Document text exceeds the 8,000-character safety limit. Please paste one section or notice at a time.',
+      });
+    }
+
+    const documentText = sanitizeText(rawText, 8000);
     const language = validateLanguage(req.body?.language);
 
     if (!documentText || documentText.length < 30) {

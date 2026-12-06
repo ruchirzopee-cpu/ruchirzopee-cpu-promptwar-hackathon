@@ -36,8 +36,8 @@ export default function StructuredAiPanel({
       )}
 
       {isDocumentMode && (
-        <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs text-amber-950">
-          This summary was generated from user-supplied text. SchemeSaathi has not independently verified pasted notices; confirm all dates and rules on official{' '}
+        <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs text-amber-950 leading-relaxed">
+          <strong>Unverified User-Provided Text · AI Explanation Only:</strong> This breakdown summarizes text you pasted and is not official government advice. Confirm all rules and dates directly on official{' '}
           <span dir="ltr" className="font-mono">
             .gov.in
           </span>{' '}
@@ -45,8 +45,26 @@ export default function StructuredAiPanel({
         </div>
       )}
 
-      <div className="text-sm sm:text-[15px] text-[#273642] leading-relaxed whitespace-pre-line">
-        {data.answer}
+      {data.short_summary && (
+        <div className="rounded-lg bg-[#F7F5EF] border border-[#142B3B]/10 p-4">
+          <h4 className="text-xs font-semibold text-[#12736B] mb-1.5">
+            Short Summary
+          </h4>
+          <p className="text-sm text-[#0C1B29] font-medium leading-relaxed whitespace-pre-line">
+            {data.short_summary}
+          </p>
+        </div>
+      )}
+
+      <div>
+        {isDocumentMode && (
+          <h4 className="text-xs font-semibold text-[#0C1B29] mb-1.5">
+            Simple Explanation
+          </h4>
+        )}
+        <div className="text-sm sm:text-[15px] text-[#273642] leading-relaxed whitespace-pre-line">
+          {data.answer}
+        </div>
       </div>
 
       {data.relevant_schemes && data.relevant_schemes.length > 0 && (
@@ -98,11 +116,50 @@ export default function StructuredAiPanel({
       {data.eligibility_notes && data.eligibility_notes.length > 0 && (
         <div className="pt-4 border-t border-[#142B3B]/10">
           <h4 className="text-xs font-semibold text-[#0C1B29] mb-2">
-            {isDocumentMode ? 'Eligibility Requirements Mentioned' : 'Eligibility Notes'}
+            {isDocumentMode ? 'Important Eligibility Conditions Mentioned' : 'Eligibility Notes'}
           </h4>
           <ul className="list-disc ps-5 space-y-1.5 text-sm text-[#273642]">
             {data.eligibility_notes.map((note, idx) => (
               <li key={idx}>{note}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {data.extracted_documents && data.extracted_documents.length > 0 && (
+        <div className="pt-4 border-t border-[#142B3B]/10">
+          <h4 className="text-xs font-semibold text-[#0C1B29] mb-2">
+            Required Documents Mentioned
+          </h4>
+          <ul className="list-disc ps-5 space-y-1.5 text-sm text-[#273642]">
+            {data.extracted_documents.map((doc, idx) => (
+              <li key={idx}>{doc}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {data.application_instructions && data.application_instructions.length > 0 && (
+        <div className="pt-4 border-t border-[#142B3B]/10">
+          <h4 className="text-xs font-semibold text-[#0C1B29] mb-2">
+            Application Steps Mentioned
+          </h4>
+          <ol className="list-decimal ps-5 space-y-1.5 text-sm text-[#273642]">
+            {data.application_instructions.map((step, idx) => (
+              <li key={idx}>{step}</li>
+            ))}
+          </ol>
+        </div>
+      )}
+
+      {data.explicit_deadlines && data.explicit_deadlines.length > 0 && (
+        <div className="pt-4 border-t border-[#142B3B]/10">
+          <h4 className="text-xs font-semibold text-[#0C1B29] mb-2">
+            Important Dates Explicitly Present in Source Text
+          </h4>
+          <ul className="list-disc ps-5 space-y-1.5 text-sm text-[#273642]">
+            {data.explicit_deadlines.map((deadline, idx) => (
+              <li key={idx}>{deadline}</li>
             ))}
           </ul>
         </div>
@@ -116,45 +173,6 @@ export default function StructuredAiPanel({
           <ul className="list-disc ps-5 space-y-1.5 text-sm text-[#273642]">
             {data.missing_information.map((info, idx) => (
               <li key={idx}>{info}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {data.extracted_documents && data.extracted_documents.length > 0 && (
-        <div className="pt-4 border-t border-[#142B3B]/10">
-          <h4 className="text-xs font-semibold text-[#0C1B29] mb-2">
-            Mentioned Documents
-          </h4>
-          <ul className="list-disc ps-5 space-y-1.5 text-sm text-[#273642]">
-            {data.extracted_documents.map((doc, idx) => (
-              <li key={idx}>{doc}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {data.application_instructions && data.application_instructions.length > 0 && (
-        <div className="pt-4 border-t border-[#142B3B]/10">
-          <h4 className="text-xs font-semibold text-[#0C1B29] mb-2">
-            Application Instructions
-          </h4>
-          <ol className="list-decimal ps-5 space-y-1.5 text-sm text-[#273642]">
-            {data.application_instructions.map((step, idx) => (
-              <li key={idx}>{step}</li>
-            ))}
-          </ol>
-        </div>
-      )}
-
-      {data.explicit_deadlines && data.explicit_deadlines.length > 0 && (
-        <div className="pt-4 border-t border-[#142B3B]/10">
-          <h4 className="text-xs font-semibold text-[#0C1B29] mb-2">
-            Deadlines in Supplied Text
-          </h4>
-          <ul className="list-disc ps-5 space-y-1.5 text-sm text-[#273642]">
-            {data.explicit_deadlines.map((deadline, idx) => (
-              <li key={idx}>{deadline}</li>
             ))}
           </ul>
         </div>
