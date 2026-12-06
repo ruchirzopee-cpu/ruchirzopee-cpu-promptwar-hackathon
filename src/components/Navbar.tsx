@@ -1,34 +1,40 @@
-import { Menu, X } from 'lucide-react';
+import { Globe, Landmark, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
+import { useLanguage } from '../hooks/useLanguage';
+import { INDIAN_LANGUAGES } from '../utils/languages';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home' },
-  { to: '/schemes', label: 'Schemes' },
-  { to: '/eligibility', label: 'Eligibility' },
+  { to: '/schemes', label: 'Explore Schemes' },
+  { to: '/eligibility', label: 'Eligibility Finder' },
   { to: '/assistant', label: 'AI Assistant' },
   { to: '/simplifier', label: 'Simplifier' },
 ];
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { language, setLanguage } = useLanguage();
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-[#142B3B]/10">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
-        {/* Zone 1: Single text element wordmark */}
+        {/* Zone 1: Brand Logo & Wordmark */}
         <Link
           to="/"
-          className="text-xl font-bold tracking-tight text-[#0C1B29] whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-2 text-xl font-bold tracking-tight text-[#0C1B29] whitespace-nowrap shrink-0"
           onClick={() => setMobileOpen(false)}
         >
-          SchemeSaathi
+          <span className="w-8 h-8 rounded-lg bg-[#142B3B] text-white inline-flex items-center justify-center shrink-0">
+            <Landmark className="w-4 h-4 text-[#D9F0EB]" aria-hidden="true" />
+          </span>
+          <span>SchemeSaathi</span>
         </Link>
 
-        {/* Zone 2: 5 concise single-line text navigation links */}
+        {/* Zone 2: Clean single-line navigation links */}
         <nav
           aria-label="Main Navigation"
-          className="hidden md:flex items-center gap-6 text-sm font-medium text-[#273642]"
+          className="hidden lg:flex items-center gap-6 text-sm font-medium text-[#273642]"
         >
           {NAV_ITEMS.map((item) => (
             <NavLink
@@ -48,19 +54,33 @@ export default function Navbar() {
           ))}
         </nav>
 
-        {/* Zone 3: 1 primary action + mobile menu toggle */}
+        {/* Zone 3: Language Selector + Mobile Menu Button */}
         <div className="flex items-center gap-3 shrink-0">
-          <Link
-            to="/eligibility"
-            className="hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold text-white bg-[#142B3B] hover:bg-[#0C1B29] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0"
-          >
-            Find My Benefits
-          </Link>
+          <div className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-[#142B3B]/18 bg-[#F7F5EF] px-2.5 py-1.5">
+            <Globe className="w-3.5 h-3.5 text-[#12736B] shrink-0" aria-hidden="true" />
+            <label htmlFor="navbar-language-select" className="sr-only">
+              Select Language
+            </label>
+            <select
+              id="navbar-language-select"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              className="bg-transparent text-xs font-semibold text-[#0C1B29] focus:outline-none cursor-pointer max-w-[140px]"
+            >
+              {INDIAN_LANGUAGES.map((lang) => (
+                <option key={lang.code} value={lang.name}>
+                  {lang.name === lang.nativeName
+                    ? lang.name
+                    : `${lang.nativeName} (${lang.name})`}
+                </option>
+              ))}
+            </select>
+          </div>
 
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-[#142B3B]/15 text-[#0C1B29] hover:bg-[#F7F5EF] transition-colors"
+            className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-[#142B3B]/15 text-[#0C1B29] hover:bg-[#F7F5EF] transition-colors"
             aria-expanded={mobileOpen}
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
           >
@@ -71,7 +91,7 @@ export default function Navbar() {
 
       {/* Mobile navigation drawer */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-[#142B3B]/10 bg-white px-4 py-3 space-y-1">
+        <div className="lg:hidden border-t border-[#142B3B]/10 bg-white px-4 py-3 space-y-2">
           {NAV_ITEMS.map((item) => (
             <NavLink
               key={item.to}
@@ -89,14 +109,27 @@ export default function Navbar() {
               {item.label}
             </NavLink>
           ))}
-          <div className="pt-2">
-            <Link
-              to="/eligibility"
-              onClick={() => setMobileOpen(false)}
-              className="block text-center w-full px-4 py-2.5 text-sm font-semibold text-white bg-[#142B3B] hover:bg-[#0C1B29] rounded-lg"
+          <div className="pt-2 border-t border-[#142B3B]/10">
+            <label
+              htmlFor="mobile-language-select"
+              className="block text-xs font-semibold text-[#0C1B29] mb-1.5"
             >
-              Find My Benefits
-            </Link>
+              Language
+            </label>
+            <select
+              id="mobile-language-select"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              className="w-full h-10 px-3 rounded-lg bg-[#F7F5EF] border border-[#142B3B]/15 text-sm text-[#0C1B29]"
+            >
+              {INDIAN_LANGUAGES.map((lang) => (
+                <option key={lang.code} value={lang.name}>
+                  {lang.name === lang.nativeName
+                    ? lang.name
+                    : `${lang.nativeName} (${lang.name})`}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
       )}

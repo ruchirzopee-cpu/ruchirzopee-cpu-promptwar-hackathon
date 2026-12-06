@@ -29,11 +29,11 @@ const CATEGORY_CARDS: Array<{
 }> = [
   { category: 'Education', subtitle: 'Scholarships & fee support', Icon: BookOpen },
   { category: 'Agriculture', subtitle: 'Farmer income & crop support', Icon: Sprout },
-  { category: 'Women Empowerment', subtitle: 'Maternity, savings & enterprise', Icon: Users },
   { category: 'Healthcare', subtitle: 'Hospitalization & medical cover', Icon: HeartPulse },
+  { category: 'Women Empowerment', subtitle: 'Maternity, savings & enterprise', Icon: Users },
   { category: 'Employment', subtitle: 'Job matching & career centres', Icon: Briefcase },
-  { category: 'Business', subtitle: 'Micro-credit & startup loans', Icon: Building2 },
   { category: 'Housing', subtitle: 'Urban & rural pucca homes', Icon: Home },
+  { category: 'Business', subtitle: 'Micro-credit & startup loans', Icon: Building2 },
   { category: 'Social Welfare', subtitle: 'Pensions & citizen security', Icon: ShieldCheck },
 ];
 
@@ -116,26 +116,26 @@ export default function HomePage() {
               </h1>
 
               <p className="text-base sm:text-lg text-[#273642] leading-relaxed mb-6 max-w-xl">
-                Your Benefits. Your Rights. Made Simple. Discover verified Central and State welfare schemes, check potential eligibility without sharing sensitive IDs, and read plain-language explanations in your preferred language.
+                Discover government benefits, understand eligibility and access opportunities made for you.
               </p>
 
-              {/* AI-Powered Search Bar */}
+              {/* Prominent AI-Powered Search Bar */}
               <form
                 onSubmit={handleHeroSearch}
-                className="flex flex-col sm:flex-row gap-2.5 mb-5"
+                className="flex flex-col sm:flex-row gap-2.5 mb-5 p-1.5 rounded-xl bg-[#F7F5EF] border border-[#142B3B]/18 shadow-[0_2px_10px_rgba(12,27,41,0.04)]"
               >
                 <div className="relative flex-1">
                   <Search
-                    className="w-4 h-4 text-[#273642]/55 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-4 h-4 text-[#12736B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                     aria-hidden="true"
                   />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Ask anything, e.g. 'scholarships for college students' or 'farmer support'"
+                    placeholder="Ask AI Search: e.g. 'scholarships for students' or 'farmer support'"
                     aria-label="Search government schemes with AI"
-                    className="w-full h-12 pl-10 pr-4 rounded-lg bg-[#F7F5EF] border border-[#142B3B]/20 text-sm text-[#0C1B29] placeholder:text-[#273642]/55 focus:bg-white focus:border-[#168C83] focus:outline-none"
+                    className="w-full h-12 pl-10 pr-4 rounded-lg bg-white border border-transparent text-sm text-[#0C1B29] placeholder:text-[#273642]/55 focus:border-[#168C83] focus:outline-none"
                   />
                 </div>
                 <button
@@ -149,17 +149,17 @@ export default function HomePage() {
               {/* Primary CTAs */}
               <div className="flex flex-wrap items-center gap-3">
                 <Link
-                  to="/schemes"
+                  to="/eligibility"
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#142B3B] hover:bg-[#0C1B29] text-white text-sm font-semibold transition-colors duration-150 whitespace-nowrap"
                 >
-                  Explore Schemes
+                  Find My Benefits
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </Link>
                 <Link
-                  to="/eligibility"
+                  to="/schemes"
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#D9F0EB] hover:bg-[#c5e8e0] text-[#0C1B29] text-sm font-semibold transition-colors duration-150 whitespace-nowrap"
                 >
-                  Find My Benefits
+                  Explore Schemes
                 </Link>
               </div>
             </div>
