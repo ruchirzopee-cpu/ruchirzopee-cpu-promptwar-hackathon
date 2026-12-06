@@ -1,0 +1,121 @@
+import cors from 'cors';
+import rateLimit from 'express-rate-limit';
+import type { NextFunction, Request, Response } from 'express';
+import { env } from '../config/env.ts';
+
+export const SUPPORTED_LANGUAGES = [
+  'English',
+  'Assamese',
+  'Bengali',
+  'Bodo',
+  'Dogri',
+  'Gujarati',
+  'Hindi',
+  'Kannada',
+  'Kashmiri',
+  'Konkani',
+  'Maithili',
+  'Malayalam',
+  'Manipuri',
+  'Marathi',
+  'Nepali',
+  'Odia',
+  'Punjabi',
+  'Sanskrit',
+  'Santali',
+  'Sindhi',
+  'Tamil',
+  'Telugu',
+  'Urdu',
+] as const;
+
+export function createCorsMiddleware() {
+  return cors({
+    origin(origin, callback) {
+      // Allow same-origin / server-side requests without Origin header
+      if (!origin) {
+        return callback(null, true);
+      }
+      const allowedDefaults = [
+        'http://localhost:3000',
+        'http://127.0.0.1:3000',
+        'http://localhost:5173',
+      ];
+      if (env.appUrl) {
+        try {
+          allowedDefaults.push(new URL(env.appUrl).origin);
+        } catch {
+          // ignore malformed env URL
+        }
+      }
+      const allAllowed = new Set([...allowedDefaults, ...env.allowedOrigins]);
+      // Allow AI Studio preview origins (*.run.app) and explicitly configured origins
+      if (
+        allAllowed.has(origin) ||
+        /^https:\/\/[a-zA-Z0-9-]+\.[a-zA-Z0-9.-]*run\.app$/.test(origin) ||
+        /^https:\/\/[a-zA-Z0-9-]+\.vercel\.app$/.test(origin)
+      ) {
+        return callback(null, true);
+      }
+      return callback(new Error('Origin not allowed by CORS policy'));
+    },
+    methods: ['GET', 'POST', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'X-Requested-With'],
+    maxAge: 600,
+  });
+}
+
+export const apiRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: 'Too many requests. Please wait a minute before trying again.',
+  },
+});
+
+export const aiRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: 'AI request limit reached. Please wait a minute before sending another request.',
+  },
+});
+
+export function securityHeaders(_req: Request, res: Response, next: NextFunction) {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+}
+
+export function sanitizeText(input: unknown, maxLength = 4000): string {
+  if (typeof input !== 'string') {
+    return '';
+  }
+  return input
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
+    .trim()
+    .slice(0, maxLength);
+}
+
+export function validateLanguage(input: unknown): string {
+  const cleaned = sanitizeText(input, 40);
+  const found = SUPPORTED_LANGUAGES.find(
+    (lang) => lang.toLowerCase() === cleaned.toLowerCase()
+  );
+  return found || 'English';
+}
+
+/**
+ * Prevents accidental submission of Aadhaar (12 digits) or long bank account numbers.
+ */
+export function containsSensitiveIdentifier(text: string): boolean {
+  const aadhaarPattern = /\b\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/;
+  const longNumericAccount = /\b\d{11,18}\b/;
+  const panPattern = /\b[A-Z]{5}\d{4}[A-Z]\b/i;
+  return aadhaarPattern.test(text) || longNumericAccount.test(text) || panPattern.test(text);
+}

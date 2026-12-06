@@ -1,0 +1,6 @@
+{
+  "name": "SchemeSaathi",
+  "description": "AI-powered Indian government welfare scheme discovery, eligibility guidance, document simplification, and multilingual assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

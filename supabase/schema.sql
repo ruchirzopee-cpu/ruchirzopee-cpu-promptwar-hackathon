@@ -1,0 +1,58 @@
+-- SchemeSaathi Verified Welfare Schemes Schema (Supabase PostgreSQL)
+-- Run this migration in your Supabase SQL Editor to create and secure the schemes table.
+
+create extension if not exists "pgcrypto";
+
+create table if not exists public.schemes (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  slug text not null unique,
+  description text not null,
+  purpose text not null,
+  category text not null check (
+    category in (
+      'Education',
+      'Agriculture',
+      'Women Empowerment',
+      'Healthcare',
+      'Employment',
+      'Business',
+      'Housing',
+      'Social Welfare'
+    )
+  ),
+  government_level text not null check (government_level in ('Central', 'State')),
+  target_audience text not null,
+  state text not null default 'All India',
+  eligibility jsonb not null default '[]'::jsonb,
+  eligibility_rules jsonb not null default '{}'::jsonb,
+  benefits jsonb not null default '[]'::jsonb,
+  required_documents jsonb not null default '[]'::jsonb,
+  application_steps jsonb not null default '[]'::jsonb,
+  official_source_url text not null,
+  official_application_url text not null,
+  last_verified_at date not null,
+  verification_status text not null default 'unverified' check (verification_status in ('verified', 'unverified')),
+  ministry_or_department text not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists idx_schemes_category on public.schemes (category);
+create index if not exists idx_schemes_gov_level on public.schemes (government_level);
+create index if not exists idx_schemes_state on public.schemes (state);
+create index if not exists idx_schemes_verification on public.schemes (verification_status);
+
+-- Enable Row Level Security
+alter table public.schemes enable row level security;
+
+-- Public read access for verified records only
+drop policy if exists "Allow public read access to verified schemes" on public.schemes;
+create policy "Allow public read access to verified schemes"
+  on public.schemes
+  for select
+  to anon, authenticated
+  using (verification_status = 'verified');
+
+-- Restrict inserts/updates/deletes strictly to service_role (handled server-side)
+revoke insert, update, delete on public.schemes from anon, authenticated;
