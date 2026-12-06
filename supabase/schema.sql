@@ -43,6 +43,23 @@ create index if not exists idx_schemes_gov_level on public.schemes (government_l
 create index if not exists idx_schemes_state on public.schemes (state);
 create index if not exists idx_schemes_verification on public.schemes (verification_status);
 
+-- Auto-update updated_at timestamp on server-side updates
+create or replace function public.set_schemes_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_schemes_updated_at on public.schemes;
+create trigger trg_schemes_updated_at
+  before update on public.schemes
+  for each row
+  execute function public.set_schemes_updated_at();
+
 -- Enable Row Level Security
 alter table public.schemes enable row level security;
 
@@ -54,5 +71,14 @@ create policy "Allow public read access to verified schemes"
   to anon, authenticated
   using (verification_status = 'verified');
 
--- Restrict inserts/updates/deletes strictly to service_role (handled server-side)
+-- Allow full management strictly to authorized server-side service_role
+drop policy if exists "Allow service_role full access to schemes" on public.schemes;
+create policy "Allow service_role full access to schemes"
+  on public.schemes
+  for all
+  to service_role
+  using (true)
+  with check (true);
+
+-- Restrict inserts/updates/deletes strictly from browser roles
 revoke insert, update, delete on public.schemes from anon, authenticated;

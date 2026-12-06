@@ -1,12 +1,47 @@
 import { env } from '../config/env.ts';
 import { VERIFIED_SCHEMES } from '../data/verifiedSchemes.ts';
+import { isValidHttpUrl } from '../middleware/security.ts';
 import type { EligibilityProfileInput, SchemeRecord } from '../types.ts';
 
 let cachedSupabaseSchemes: { data: SchemeRecord[]; fetchedAt: number } | null = null;
 const CACHE_TTL_MS = 60 * 1000;
+const MAX_VERIFICATION_AGE_DAYS = 180;
+
+export function annotateSchemeFreshness(scheme: SchemeRecord): SchemeRecord {
+  if (scheme.verification_status !== 'verified') {
+    return {
+      ...scheme,
+      needs_reverification: true,
+      reverification_reason: 'Record is currently unverified or demonstration data.',
+    };
+  }
+
+  const parsedMs = Date.parse(scheme.last_verified_at);
+  if (!Number.isFinite(parsedMs)) {
+    return {
+      ...scheme,
+      needs_reverification: true,
+      reverification_reason: 'Last verified date is missing or invalid.',
+    };
+  }
+
+  const ageDays = (Date.now() - parsedMs) / (1000 * 60 * 60 * 24);
+  if (ageDays > MAX_VERIFICATION_AGE_DAYS) {
+    return {
+      ...scheme,
+      needs_reverification: true,
+      reverification_reason: `Verified more than ${MAX_VERIFICATION_AGE_DAYS} days ago; confirm current rules on official portal.`,
+    };
+  }
+
+  return {
+    ...scheme,
+    needs_reverification: false,
+  };
+}
 
 async function fetchSchemesFromSupabase(): Promise<SchemeRecord[] | null> {
-  if (!env.supabaseUrl || !env.supabaseServiceRoleKey) {
+  if (!env.supabaseUrl || !env.supabaseServiceRoleKey || !isValidHttpUrl(env.supabaseUrl)) {
     return null;
   }
   if (cachedSupabaseSchemes && Date.now() - cachedSupabaseSchemes.fetchedAt < CACHE_TTL_MS) {
@@ -21,14 +56,16 @@ async function fetchSchemesFromSupabase(): Promise<SchemeRecord[] | null> {
         Authorization: `Bearer ${env.supabaseServiceRoleKey}`,
         'Content-Type': 'application/json',
       },
+      signal: AbortSignal.timeout(4000),
     });
     if (!response.ok) {
       return null;
     }
     const rows = (await response.json()) as SchemeRecord[];
     if (Array.isArray(rows) && rows.length > 0) {
-      cachedSupabaseSchemes = { data: rows, fetchedAt: Date.now() };
-      return rows;
+      const normalized = rows.map(annotateSchemeFreshness);
+      cachedSupabaseSchemes = { data: normalized, fetchedAt: Date.now() };
+      return normalized;
     }
     return null;
   } catch {
@@ -41,12 +78,14 @@ export async function getAllSchemes(): Promise<SchemeRecord[]> {
   if (remote) {
     return remote;
   }
-  return VERIFIED_SCHEMES;
+  return VERIFIED_SCHEMES.map(annotateSchemeFreshness);
 }
 
 export async function getVerifiedSchemes(): Promise<SchemeRecord[]> {
   const all = await getAllSchemes();
-  return all.filter((scheme) => scheme.verification_status === 'verified');
+  return all.filter(
+    (scheme) => scheme.verification_status === 'verified' && !scheme.needs_reverification
+  );
 }
 
 export async function listSchemes(filters: {

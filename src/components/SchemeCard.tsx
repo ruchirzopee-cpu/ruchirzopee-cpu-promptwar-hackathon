@@ -9,6 +9,7 @@ interface SchemeCardProps {
 
 export default function SchemeCard({ scheme }: SchemeCardProps) {
   const isVerified = scheme.verification_status === 'verified';
+  const needsReverification = Boolean(scheme.needs_reverification);
 
   return (
     <article className="bg-white rounded-xl border border-[#142B3B]/12 p-6 flex flex-col justify-between transition-all duration-150 hover:border-[#168C83]/60 hover:shadow-[0_4px_16px_rgba(12,27,41,0.06)]">
@@ -24,11 +25,18 @@ export default function SchemeCard({ scheme }: SchemeCardProps) {
           </span>
           <span aria-hidden="true">·</span>
           <span className="inline-flex items-center gap-1 tabular-nums">
-            {isVerified ? (
+            {isVerified && !needsReverification ? (
               <>
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#12736B]" aria-hidden="true" />
                 <span className="text-[#0C1B29] font-medium">
                   Verified ({scheme.last_verified_at})
+                </span>
+              </>
+            ) : isVerified && needsReverification ? (
+              <>
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />
+                <span className="text-amber-800 font-medium">
+                  Needs Re-verification ({scheme.last_verified_at || 'Stale'})
                 </span>
               </>
             ) : (

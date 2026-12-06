@@ -41,6 +41,16 @@ async function startServer() {
             'Request payload exceeds the size limit. Please paste up to 8,000 characters at a time.',
         });
       }
+      if (err instanceof SyntaxError && 'body' in err) {
+        return res.status(400).json({
+          error: 'Invalid JSON request payload.',
+        });
+      }
+      if (err instanceof Error && err.message.includes('CORS policy')) {
+        return res.status(403).json({
+          error: 'Origin not allowed.',
+        });
+      }
       return next(err);
     }
   );
@@ -78,6 +88,20 @@ async function startServer() {
       });
     }
   }
+
+  app.use(
+    (
+      err: unknown,
+      _req: express.Request,
+      res: express.Response,
+      _next: express.NextFunction
+    ) => {
+      console.error('Unhandled server error:', err);
+      if (!res.headersSent) {
+        res.status(500).json({ error: 'Internal server error.' });
+      }
+    }
+  );
 
   app.listen(env.port, '0.0.0.0', () => {
     console.log(`SchemeSaathi server listening on http://0.0.0.0:${env.port}`);

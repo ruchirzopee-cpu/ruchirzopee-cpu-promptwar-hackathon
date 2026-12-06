@@ -260,10 +260,17 @@ export default function SchemeDetailPage() {
           <span>{verifiedMinistry}</span>
           <span aria-hidden="true">·</span>
           <span className="inline-flex items-center gap-1 font-medium text-[#0C1B29] tabular-nums">
-            {isVerified && verifiedDate !== UNVERIFIED_TEXT ? (
+            {isVerified && verifiedDate !== UNVERIFIED_TEXT && !scheme.needs_reverification ? (
               <>
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#12736B]" aria-hidden="true" />
                 Verified {verifiedDate}
+              </>
+            ) : isVerified && scheme.needs_reverification ? (
+              <>
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />
+                <span className="text-amber-800">
+                  Needs Re-verification ({verifiedDate})
+                </span>
               </>
             ) : (
               <>
@@ -277,6 +284,17 @@ export default function SchemeDetailPage() {
         <h1 className="text-2xl sm:text-3xl font-bold text-[#0C1B29] tracking-tight mb-4">
           {scheme.name}
         </h1>
+
+        {isVerified && scheme.needs_reverification && (
+          <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-xs sm:text-sm text-amber-950 mb-5 flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              <strong>Flagged for Re-verification:</strong>{' '}
+              {scheme.reverification_reason ||
+                'This record may be outdated. Please verify current eligibility criteria and benefits directly on the official government website.'}
+            </span>
+          </div>
+        )}
 
         {!isVerified && (
           <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-xs sm:text-sm text-amber-950 mb-5 flex items-start gap-2.5">

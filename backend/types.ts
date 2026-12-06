@@ -42,6 +42,8 @@ export interface SchemeRecord {
   official_application_url: string;
   last_verified_at: string;
   verification_status: VerificationStatus;
+  needs_reverification?: boolean;
+  reverification_reason?: string;
 }
 
 export interface StructuredAIResponse {

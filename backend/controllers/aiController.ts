@@ -1,6 +1,9 @@
 import type { Request, Response } from 'express';
 import {
   containsSensitiveIdentifier,
+  isPlainObject,
+  isValidHttpUrl,
+  isValidSlug,
   sanitizeText,
   validateLanguage,
 } from '../middleware/security.ts';
@@ -35,8 +38,11 @@ function formatAiError(err: unknown): { status: number; message: string } {
 
 export async function handleChat(req: Request, res: Response) {
   try {
-    const question = sanitizeText(req.body?.question, 1200);
-    const language = validateLanguage(req.body?.language);
+    if (!isPlainObject(req.body)) {
+      return res.status(400).json({ error: 'Invalid request payload.' });
+    }
+    const question = sanitizeText(req.body.question, 1200);
+    const language = validateLanguage(req.body.language);
     if (!question) {
       return res.status(400).json({ error: 'Please enter a question about government schemes.' });
     }
@@ -70,10 +76,13 @@ export async function handleChat(req: Request, res: Response) {
 
 export async function handleExplainScheme(req: Request, res: Response) {
   try {
-    const slug = sanitizeText(req.body?.slug, 120);
-    const language = validateLanguage(req.body?.language);
-    if (!slug) {
-      return res.status(400).json({ error: 'Scheme slug is required.' });
+    if (!isPlainObject(req.body)) {
+      return res.status(400).json({ error: 'Invalid request payload.' });
+    }
+    const slug = sanitizeText(req.body.slug, 120);
+    const language = validateLanguage(req.body.language);
+    if (!slug || !isValidSlug(slug)) {
+      return res.status(400).json({ error: 'Valid scheme slug is required.' });
     }
     const scheme = await getSchemeBySlug(slug);
     if (!scheme) {
@@ -95,14 +104,17 @@ export async function handleExplainScheme(req: Request, res: Response) {
 
 export async function handleTranslate(req: Request, res: Response) {
   try {
-    const title = sanitizeText(req.body?.title, 200);
-    const content = sanitizeText(req.body?.content, 4000);
-    const targetLanguage = validateLanguage(req.body?.language);
-    const officialUrls = Array.isArray(req.body?.officialUrls)
+    if (!isPlainObject(req.body)) {
+      return res.status(400).json({ error: 'Invalid request payload.' });
+    }
+    const title = sanitizeText(req.body.title, 200);
+    const content = sanitizeText(req.body.content, 4000);
+    const targetLanguage = validateLanguage(req.body.language);
+    const officialUrls = Array.isArray(req.body.officialUrls)
       ? req.body.officialUrls
           .slice(0, 5)
           .map((u: unknown) => sanitizeText(u, 300))
-          .filter(Boolean)
+          .filter((u: string) => isValidHttpUrl(u))
       : [];
 
     if (!content) {
@@ -125,7 +137,10 @@ export async function handleTranslate(req: Request, res: Response) {
 
 export async function handleSimplifyDocument(req: Request, res: Response) {
   try {
-    const rawText = typeof req.body?.documentText === 'string' ? req.body.documentText.trim() : '';
+    if (!isPlainObject(req.body)) {
+      return res.status(400).json({ error: 'Invalid request payload.' });
+    }
+    const rawText = typeof req.body.documentText === 'string' ? req.body.documentText.trim() : '';
     if (rawText.length > 8000) {
       return res.status(413).json({
         error: 'Document text exceeds the 8,000-character safety limit. Please paste one section or notice at a time.',
@@ -133,7 +148,7 @@ export async function handleSimplifyDocument(req: Request, res: Response) {
     }
 
     const documentText = sanitizeText(rawText, 8000);
-    const language = validateLanguage(req.body?.language);
+    const language = validateLanguage(req.body.language);
 
     if (!documentText || documentText.length < 30) {
       return res.status(400).json({
@@ -157,13 +172,16 @@ export async function handleSimplifyDocument(req: Request, res: Response) {
 
 export async function handleEligibilityHelp(req: Request, res: Response) {
   try {
-    const ageGroup = sanitizeText(req.body?.ageGroup, 40);
-    const state = sanitizeText(req.body?.state, 60);
-    const occupation = sanitizeText(req.body?.occupation, 80);
-    const studentStatus = sanitizeText(req.body?.studentStatus, 60);
-    const incomeRange = sanitizeText(req.body?.incomeRange, 60);
-    const beneficiaryCategory = sanitizeText(req.body?.beneficiaryCategory, 60);
-    const language = validateLanguage(req.body?.language);
+    if (!isPlainObject(req.body)) {
+      return res.status(400).json({ error: 'Invalid request payload.' });
+    }
+    const ageGroup = sanitizeText(req.body.ageGroup, 40);
+    const state = sanitizeText(req.body.state, 60);
+    const occupation = sanitizeText(req.body.occupation, 80);
+    const studentStatus = sanitizeText(req.body.studentStatus, 60);
+    const incomeRange = sanitizeText(req.body.incomeRange, 60);
+    const beneficiaryCategory = sanitizeText(req.body.beneficiaryCategory, 60);
+    const language = validateLanguage(req.body.language);
 
     if (!ageGroup || !state || !occupation || !studentStatus || !incomeRange) {
       return res.status(400).json({

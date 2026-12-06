@@ -1,6 +1,8 @@
 import type { Request, Response } from 'express';
 import {
   containsSensitiveIdentifier,
+  isPlainObject,
+  isValidSlug,
   sanitizeText,
 } from '../middleware/security.ts';
 import {
@@ -32,7 +34,7 @@ export async function handleListSchemes(req: Request, res: Response) {
 
     if (hasPagination) {
       const limit = Math.min(Math.floor(rawLimit), 50);
-      const page = Math.floor(rawPage);
+      const page = Math.min(Math.floor(rawPage), 1000);
       const total = allFiltered.length;
       const totalPages = Math.max(1, Math.ceil(total / limit));
       const start = (page - 1) * limit;
@@ -66,12 +68,15 @@ export async function handleListSchemes(req: Request, res: Response) {
 
 export async function handleEligibilityCheck(req: Request, res: Response) {
   try {
-    const ageGroup = sanitizeText(req.body?.ageGroup, 40);
-    const state = sanitizeText(req.body?.state, 60);
-    const occupation = sanitizeText(req.body?.occupation, 80);
-    const studentStatus = sanitizeText(req.body?.studentStatus, 60);
-    const incomeRange = sanitizeText(req.body?.incomeRange, 60);
-    const beneficiaryCategory = sanitizeText(req.body?.beneficiaryCategory, 60);
+    if (!isPlainObject(req.body)) {
+      return res.status(400).json({ error: 'Invalid request payload.' });
+    }
+    const ageGroup = sanitizeText(req.body.ageGroup, 40);
+    const state = sanitizeText(req.body.state, 60);
+    const occupation = sanitizeText(req.body.occupation, 80);
+    const studentStatus = sanitizeText(req.body.studentStatus, 60);
+    const incomeRange = sanitizeText(req.body.incomeRange, 60);
+    const beneficiaryCategory = sanitizeText(req.body.beneficiaryCategory, 60);
 
     if (!ageGroup || !state || !occupation || !studentStatus || !incomeRange) {
       return res.status(400).json({
@@ -118,8 +123,8 @@ export async function handleEligibilityCheck(req: Request, res: Response) {
 export async function handleGetSchemeBySlug(req: Request, res: Response) {
   try {
     const slug = sanitizeText(req.params.slug, 120);
-    if (!slug) {
-      return res.status(400).json({ error: 'Scheme identifier is required.' });
+    if (!slug || !isValidSlug(slug)) {
+      return res.status(400).json({ error: 'Valid scheme identifier is required.' });
     }
     const scheme = await getSchemeBySlug(slug);
     if (!scheme) {
