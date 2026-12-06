@@ -6,8 +6,8 @@ import type {
   StructuredAIResponse,
 } from '../types.ts';
 import {
-  getVerifiedSchemes,
   matchVerifiedSchemesForProfile,
+  retrieveRelevantVerifiedSchemes,
 } from './schemeService.ts';
 
 const SYSTEM_INSTRUCTION = `You are SchemeSaathi, an Indian government scheme information assistant.
@@ -121,51 +121,73 @@ function compactSchemeContext(schemes: SchemeRecord[]) {
 }
 
 async function generateStructuredJson(prompt: string): Promise<StructuredAIResponse> {
-  if (env.geminiApiKey) {
-    const ai = createGeminiClient();
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents: prompt,
-      config: {
-        systemInstruction: SYSTEM_INSTRUCTION,
-        responseMimeType: 'application/json',
-        responseSchema: BASE_RESPONSE_SCHEMA,
-      },
-    });
-    const raw = (response.text ?? '{}').trim();
-    return JSON.parse(raw) as StructuredAIResponse;
-  }
-
-  if (env.openaiApiKey) {
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${env.openaiApiKey}`,
-      },
-      body: JSON.stringify({
-        model: 'gpt-4o-mini',
-        response_format: { type: 'json_object' },
-        messages: [
-          {
-            role: 'system',
-            content: `${SYSTEM_INSTRUCTION}\nReturn strictly valid JSON with keys: answer, relevant_schemes, eligibility_notes, missing_information, extracted_documents, application_instructions, explicit_deadlines, source_urls, disclaimer.`,
-          },
-          { role: 'user', content: prompt },
-        ],
-      }),
-    });
-    if (!res.ok) {
-      throw new Error(`Upstream AI request failed with status ${res.status}`);
+  const attemptCall = async (): Promise<StructuredAIResponse> => {
+    if (env.geminiApiKey) {
+      const ai = createGeminiClient();
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: prompt,
+        config: {
+          systemInstruction: SYSTEM_INSTRUCTION,
+          responseMimeType: 'application/json',
+          responseSchema: BASE_RESPONSE_SCHEMA,
+        },
+      });
+      const raw = (response.text ?? '{}')
+        .trim()
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/\s*```$/, '');
+      return JSON.parse(raw) as StructuredAIResponse;
     }
-    const payload = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
-    const content = payload.choices?.[0]?.message?.content || '{}';
-    return JSON.parse(content) as StructuredAIResponse;
-  }
 
-  throw new Error('AI API key is not configured on the server.');
+    if (env.openaiApiKey) {
+      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${env.openaiApiKey}`,
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          response_format: { type: 'json_object' },
+          messages: [
+            {
+              role: 'system',
+              content: `${SYSTEM_INSTRUCTION}\nReturn strictly valid JSON with keys: answer, relevant_schemes, eligibility_notes, missing_information, extracted_documents, application_instructions, explicit_deadlines, source_urls, disclaimer.`,
+            },
+            { role: 'user', content: prompt },
+          ],
+        }),
+      });
+      if (!res.ok) {
+        throw new Error(`Upstream AI request failed with status ${res.status}`);
+      }
+      const payload = (await res.json()) as {
+        choices?: Array<{ message?: { content?: string } }>;
+      };
+      const content = payload.choices?.[0]?.message?.content || '{}';
+      return JSON.parse(content) as StructuredAIResponse;
+    }
+
+    throw new Error('AI API key is not configured on the server.');
+  };
+
+  try {
+    return await attemptCall();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    const isAuthOrQuota =
+      msg.includes('API_KEY_INVALID') ||
+      msg.includes('PERMISSION_DENIED') ||
+      msg.includes('RESOURCE_EXHAUSTED') ||
+      msg.includes('not configured');
+    if (isAuthOrQuota) {
+      throw err;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    return await attemptCall();
+  }
 }
 
 export async function chatWithAssistant(params: {
@@ -173,8 +195,8 @@ export async function chatWithAssistant(params: {
   language: string;
   history?: Array<{ role: 'user' | 'assistant'; text: string }>;
 }): Promise<StructuredAIResponse> {
-  const verifiedSchemes = await getVerifiedSchemes();
-  const contextJson = JSON.stringify(compactSchemeContext(verifiedSchemes));
+  const relevantSchemes = await retrieveRelevantVerifiedSchemes(params.question, 6);
+  const contextJson = JSON.stringify(compactSchemeContext(relevantSchemes));
   const recentHistory = (params.history || [])
     .slice(-6)
     .map((m) => `${m.role === 'user' ? 'User' : 'SchemeSaathi'}: ${m.text}`)
@@ -182,7 +204,7 @@ export async function chatWithAssistant(params: {
 
   const prompt = `Selected language: ${params.language}
 
-Verified Scheme Database (ONLY use these verified schemes and URLs; do not invent any scheme names, amounts, documents, deadlines, or links outside this data):
+Retrieved Verified Scheme Records (ONLY use these verified schemes and URLs; do not invent any scheme names, amounts, documents, deadlines, or links outside this data):
 ${contextJson}
 
 Recent session conversation:
@@ -194,13 +216,29 @@ ${params.question}
 Instructions:
 1. Answer clearly and respectfully in ${params.language}.
 2. Keep official scheme names and official URLs intact in English/official form so the user can locate them on government portals.
-3. If the user asks about a scheme not present in the verified database, clearly state that SchemeSaathi only answers from its verified records and recommend checking https://www.myscheme.gov.in/.
+3. If the requested information is unavailable in the retrieved verified records, clearly say so and recommend checking https://www.myscheme.gov.in/.
 4. Never guarantee eligibility. Include a clear disclaimer in ${params.language}.
-5. If answering in a non-English language, note in the disclaimer that the explanation is AI-generated/translated and encourage checking the official source URL.`;
+5. Always include the matching official_source_url values in source_urls.
+6. If answering in a non-English language, note in the disclaimer that the explanation is AI-generated/translated and encourage checking the official source URL.`;
 
   const parsed = await generateStructuredJson(prompt);
+  const allowedUrls = new Set(relevantSchemes.map((s) => s.official_source_url));
+  const safeUrls = (parsed.source_urls || []).filter(
+    (u) => allowedUrls.has(u) || u === 'https://www.myscheme.gov.in/'
+  );
+  if (safeUrls.length === 0 && parsed.relevant_schemes?.length > 0) {
+    for (const ref of parsed.relevant_schemes) {
+      const refName = (ref.name || '').toLowerCase();
+      const match = relevantSchemes.find(
+        (s) => s.slug === ref.slug || (refName && s.name.toLowerCase() === refName)
+      );
+      if (match) safeUrls.push(match.official_source_url);
+    }
+  }
+
   return {
     ...parsed,
+    source_urls: Array.from(new Set(safeUrls)),
     language: params.language,
     is_machine_translated: params.language !== 'English',
   };

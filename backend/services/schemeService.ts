@@ -128,6 +128,87 @@ export async function getSchemeBySlug(slug: string): Promise<SchemeRecord | unde
   return all.find((scheme) => scheme.slug === slug);
 }
 
+/**
+ * Retrieves the most relevant verified scheme records for a natural-language user question
+ * before generating an AI response. Falls back to all verified schemes for broad queries.
+ */
+export async function retrieveRelevantVerifiedSchemes(
+  query: string,
+  maxResults = 6
+): Promise<SchemeRecord[]> {
+  const verified = await getVerifiedSchemes();
+  const q = query.toLowerCase();
+  const tokens = q
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 3);
+
+  const synonymMap: Record<string, string[]> = {
+    scholarship: ['education', 'student', 'college', 'school', 'mahadbt', 'nsp'],
+    scholarships: ['education', 'student', 'college', 'school', 'mahadbt', 'nsp'],
+    student: ['education', 'scholarship', 'college', 'school'],
+    students: ['education', 'scholarship', 'college', 'school'],
+    college: ['education', 'scholarship', 'post-matric', 'mahadbt'],
+    engineering: ['education', 'scholarship', 'technical', 'mahadbt'],
+    farmer: ['agriculture', 'kisan', 'landholding', 'rural'],
+    farmers: ['agriculture', 'kisan', 'landholding', 'rural'],
+    farming: ['agriculture', 'kisan', 'crop'],
+    housing: ['awas', 'pmay', 'pucca', 'home', 'house'],
+    house: ['awas', 'pmay', 'housing'],
+    women: ['woman', 'girl', 'matru', 'sukanya', 'maternity', 'stand-up'],
+    woman: ['women', 'girl', 'matru', 'sukanya', 'maternity'],
+    health: ['healthcare', 'hospital', 'ayushman', 'pmjay', 'medical'],
+    business: ['mudra', 'loan', 'entrepreneur', 'vendor', 'svanidhi', 'stand-up'],
+    loan: ['mudra', 'svanidhi', 'stand-up', 'credit', 'business'],
+    job: ['employment', 'career', 'ncs', 'unemployed'],
+    jobs: ['employment', 'career', 'ncs'],
+    pension: ['apy', 'atal', 'social welfare', 'retirement'],
+  };
+
+  const expandedTerms = new Set<string>(tokens);
+  for (const t of tokens) {
+    const mapped = synonymMap[t];
+    if (mapped) {
+      for (const m of mapped) expandedTerms.add(m);
+    }
+  }
+
+  const scored = verified.map((scheme) => {
+    const searchable = [
+      scheme.name,
+      scheme.slug,
+      scheme.category,
+      scheme.description,
+      scheme.purpose,
+      scheme.target_audience,
+      scheme.state,
+      ...scheme.benefits,
+      ...scheme.eligibility,
+    ]
+      .join(' ')
+      .toLowerCase();
+
+    let score = 0;
+    for (const term of expandedTerms) {
+      if (searchable.includes(term)) {
+        score += 1;
+        if (scheme.name.toLowerCase().includes(term) || scheme.category.toLowerCase().includes(term)) {
+          score += 2;
+        }
+      }
+    }
+    return { scheme, score };
+  });
+
+  const matched = scored
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, maxResults)
+    .map((item) => item.scheme);
+
+  return matched.length > 0 ? matched : verified;
+}
+
 export interface SchemeMatchResult {
   scheme: SchemeRecord;
   matchedConditions: string[];

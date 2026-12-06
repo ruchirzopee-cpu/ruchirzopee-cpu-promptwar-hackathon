@@ -1,4 +1,4 @@
-import { Globe, Send, Trash2 } from 'lucide-react';
+import { Bot, Globe, Send, Trash2, User } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import StructuredAiPanel from '../components/StructuredAiPanel';
@@ -11,16 +11,24 @@ interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   text: string;
+  timestamp: string;
   structured?: StructuredAIResponse;
 }
 
 const SUGGESTED_QUESTIONS = [
-  'What scholarships are available for engineering students?',
+  'What scholarships are available for college students?',
   'What government schemes support farmers?',
-  'Explain government schemes for women.',
-  'What housing assistance schemes are available?',
-  'Explain PM-KISAN in simple Marathi.',
+  'Explain housing assistance schemes.',
+  'What schemes are available for women?',
+  'Explain government benefits in simple Marathi.',
 ];
+
+function formatTime(): string {
+  return new Date().toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
 export default function AssistantPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -53,6 +61,7 @@ export default function AssistantPage() {
       id: `u-${Date.now()}`,
       role: 'user',
       text: trimmed,
+      timestamp: formatTime(),
     };
 
     const nextMessages = [...messages, userMsg];
@@ -76,6 +85,7 @@ export default function AssistantPage() {
         id: `a-${Date.now()}`,
         role: 'assistant',
         text: reply.answer,
+        timestamp: formatTime(),
         structured: reply,
       };
       setMessages((prev) => [...prev, assistantMsg]);
@@ -101,21 +111,21 @@ export default function AssistantPage() {
             AI Scheme Assistant
           </h1>
           <p className="text-sm sm:text-base text-[#273642] mt-1.5 max-w-2xl">
-            Ask questions about verified Indian welfare schemes and receive plain-language explanations with official portal links.
+            Ask questions about verified Indian government schemes and receive plain-language explanations with official portal links.
           </p>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
           <div className="flex items-center gap-2 bg-white border border-[#142B3B]/15 rounded-lg px-3 py-2">
             <Globe className="w-4 h-4 text-[#12736B]" aria-hidden="true" />
             <label htmlFor="chat-language" className="text-xs font-medium text-[#0C1B29]">
-              Reply in:
+              Language:
             </label>
             <select
               id="chat-language"
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
-              className="text-xs font-semibold text-[#0C1B29] bg-transparent focus:outline-none"
+              className="text-xs font-semibold text-[#0C1B29] bg-transparent focus:outline-none cursor-pointer"
             >
               {INDIAN_LANGUAGES.map((lang) => (
                 <option key={lang.code} value={lang.name}>
@@ -127,19 +137,18 @@ export default function AssistantPage() {
             </select>
           </div>
 
-          {messages.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                setMessages([]);
-                setError('');
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#142B3B]/15 bg-white text-xs font-medium text-[#273642] hover:bg-[#F7F5EF] cursor-pointer"
-            >
-              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-              Clear
-            </button>
-          )}
+          <button
+            type="button"
+            disabled={messages.length === 0 && !error}
+            onClick={() => {
+              setMessages([]);
+              setError('');
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#142B3B]/15 bg-white text-xs font-semibold text-[#0C1B29] hover:bg-[#F7F5EF] disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed transition-colors"
+          >
+            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+            Clear Conversation
+          </button>
         </div>
       </div>
 
@@ -151,7 +160,7 @@ export default function AssistantPage() {
               Suggested Questions
             </h2>
             <p className="text-xs text-[#273642]/75 mt-1">
-              Click any prompt to ask the assistant in {language}.
+              Click any question below to ask SchemeSaathi in {language}.
             </p>
           </div>
 
@@ -176,20 +185,23 @@ export default function AssistantPage() {
           </div>
 
           <div className="pt-3 border-t border-[#142B3B]/10 text-xs text-[#273642]/75 leading-relaxed">
-            Do not share Aadhaar numbers, bank accounts, or private documents in chat. Responses rely strictly on SchemeSaathi’s verified scheme records.
+            SchemeSaathi retrieves verified scheme records before answering and never guarantees eligibility. Please avoid entering Aadhaar, PAN, or bank account numbers.
           </div>
         </aside>
 
         {/* Chat Workspace */}
-        <section className="lg:col-span-8 bg-white rounded-xl border border-[#142B3B]/12 flex flex-col min-h-[520px] max-h-[75vh]">
+        <section className="lg:col-span-8 bg-white rounded-xl border border-[#142B3B]/12 flex flex-col min-h-[540px] max-h-[75vh]">
           <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
             {messages.length === 0 && !loading ? (
               <div className="py-12 text-center max-w-md mx-auto">
+                <div className="w-11 h-11 rounded-xl bg-[#D9F0EB] text-[#0C1B29] flex items-center justify-center mx-auto mb-4">
+                  <Bot className="w-5 h-5 text-[#12736B]" aria-hidden="true" />
+                </div>
                 <p className="text-base font-semibold text-[#0C1B29]">
-                  Start a conversation with SchemeSaathi
+                  Ask SchemeSaathi About Government Benefits
                 </p>
                 <p className="text-sm text-[#273642]/80 mt-2 leading-relaxed">
-                  Ask about student scholarships, farmer income support, housing assistance, healthcare coverage, or small business loans in any of the 22 scheduled Indian languages.
+                  Type a question below or pick a suggested prompt to explore verified scholarships, farmer support, housing assistance, and women empowerment schemes.
                 </p>
               </div>
             ) : (
@@ -198,21 +210,43 @@ export default function AssistantPage() {
                   key={msg.id}
                   className={
                     msg.role === 'user'
-                      ? 'flex justify-end'
-                      : 'flex justify-start'
+                      ? 'flex items-end justify-end gap-2.5'
+                      : 'flex items-start justify-start gap-2.5'
                   }
                 >
+                  {msg.role === 'assistant' && (
+                    <div className="w-8 h-8 rounded-lg bg-[#D9F0EB] text-[#12736B] flex items-center justify-center shrink-0 mt-1">
+                      <Bot className="w-4 h-4" aria-hidden="true" />
+                    </div>
+                  )}
+
                   {msg.role === 'user' ? (
-                    <div className="max-w-[85%] rounded-xl bg-[#142B3B] text-white px-4 py-3 text-sm leading-relaxed">
-                      {msg.text}
+                    <div className="max-w-[82%] space-y-1 text-right">
+                      <div className="rounded-2xl rounded-br-sm bg-[#142B3B] text-white px-4 py-3 text-sm leading-relaxed text-left">
+                        {msg.text}
+                      </div>
+                      <span className="block text-[11px] text-[#273642]/60 tabular-nums">
+                        You · {msg.timestamp}
+                      </span>
                     </div>
                   ) : (
-                    <div className="w-full rounded-xl bg-[#F7F5EF] border border-[#142B3B]/10 p-5">
-                      {msg.structured ? (
-                        <StructuredAiPanel data={msg.structured} />
-                      ) : (
-                        <p className="text-sm text-[#273642]">{msg.text}</p>
-                      )}
+                    <div className="flex-1 min-w-0 space-y-1">
+                      <div className="rounded-2xl rounded-tl-sm bg-[#F7F5EF] border border-[#142B3B]/10 p-5">
+                        {msg.structured ? (
+                          <StructuredAiPanel data={msg.structured} />
+                        ) : (
+                          <p className="text-sm text-[#273642]">{msg.text}</p>
+                        )}
+                      </div>
+                      <span className="block text-[11px] text-[#273642]/60 tabular-nums">
+                        SchemeSaathi Assistant · {msg.timestamp}
+                      </span>
+                    </div>
+                  )}
+
+                  {msg.role === 'user' && (
+                    <div className="w-8 h-8 rounded-lg bg-[#142B3B] text-white flex items-center justify-center shrink-0 mb-5">
+                      <User className="w-4 h-4" aria-hidden="true" />
                     </div>
                   )}
                 </div>
@@ -220,10 +254,17 @@ export default function AssistantPage() {
             )}
 
             {loading && (
-              <div className="rounded-xl bg-[#F7F5EF] border border-[#142B3B]/10 p-5">
-                <div className="flex items-center gap-3 text-sm font-medium text-[#0C1B29]">
-                  <span className="inline-block w-4 h-4 rounded-full border-2 border-[#168C83] border-t-transparent animate-spin" />
-                  <span>Checking verified scheme records in {language}...</span>
+              <div className="flex items-start gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-[#D9F0EB] text-[#12736B] flex items-center justify-center shrink-0 mt-1">
+                  <Bot className="w-4 h-4" aria-hidden="true" />
+                </div>
+                <div className="rounded-2xl rounded-tl-sm bg-[#F7F5EF] border border-[#142B3B]/10 px-5 py-4 flex items-center gap-3 text-sm text-[#0C1B29]">
+                  <span className="inline-flex items-center gap-1" aria-hidden="true">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#168C83] animate-bounce [animation-delay:-0.3s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#168C83] animate-bounce [animation-delay:-0.15s]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#168C83] animate-bounce" />
+                  </span>
+                  <span>Retrieving verified schemes and preparing answer in {language}...</span>
                 </div>
               </div>
             )}
@@ -245,7 +286,7 @@ export default function AssistantPage() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={`Ask about government schemes in ${language}...`}
+              placeholder={`Ask about verified schemes in ${language}...`}
               aria-label="Ask SchemeSaathi AI Assistant"
               className="flex-1 h-11 px-4 rounded-lg bg-[#F7F5EF] border border-[#142B3B]/15 text-sm text-[#0C1B29] focus:bg-white focus:border-[#168C83] focus:outline-none"
             />
