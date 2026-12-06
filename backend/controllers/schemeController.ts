@@ -8,21 +8,52 @@ export async function handleListSchemes(req: Request, res: Response) {
     const category = sanitizeText(req.query.category, 60);
     const governmentLevel = sanitizeText(req.query.governmentLevel, 30);
     const state = sanitizeText(req.query.state, 60);
+    const targetAudience = sanitizeText(req.query.targetAudience, 60);
 
-    const schemes = await listSchemes({
+    const allFiltered = await listSchemes({
       search,
       category,
       governmentLevel,
       state,
+      targetAudience,
     });
 
-    res.json({
-      count: schemes.length,
-      schemes,
+    const rawPage = Number(req.query.page);
+    const rawLimit = Number(req.query.limit);
+    const hasPagination =
+      Number.isFinite(rawPage) && rawPage >= 1 && Number.isFinite(rawLimit) && rawLimit >= 1;
+
+    if (hasPagination) {
+      const limit = Math.min(Math.floor(rawLimit), 50);
+      const page = Math.floor(rawPage);
+      const total = allFiltered.length;
+      const totalPages = Math.max(1, Math.ceil(total / limit));
+      const start = (page - 1) * limit;
+      const paged = allFiltered.slice(start, start + limit);
+
+      return res.json({
+        count: paged.length,
+        total,
+        page,
+        limit,
+        totalPages,
+        hasMore: start + paged.length < total,
+        schemes: paged,
+      });
+    }
+
+    return res.json({
+      count: allFiltered.length,
+      total: allFiltered.length,
+      page: 1,
+      limit: allFiltered.length,
+      totalPages: 1,
+      hasMore: false,
+      schemes: allFiltered,
     });
   } catch (err) {
     console.error('Failed to list schemes:', err);
-    res.status(500).json({ error: 'Unable to load schemes at this moment.' });
+    return res.status(500).json({ error: 'Unable to load schemes at this moment.' });
   }
 }
 

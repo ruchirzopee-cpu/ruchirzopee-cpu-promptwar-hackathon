@@ -1,6 +1,7 @@
-import { ArrowRight, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CheckCircle2, ExternalLink } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { SchemeRecord } from '../types/scheme';
+import SafeExternalLink from './SafeExternalLink';
 
 interface SchemeCardProps {
   scheme: SchemeRecord;
@@ -26,12 +27,14 @@ export default function SchemeCard({ scheme }: SchemeCardProps) {
             {isVerified ? (
               <>
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#12736B]" aria-hidden="true" />
-                <span className="text-[#0C1B29] font-medium">Verified</span>
+                <span className="text-[#0C1B29] font-medium">
+                  Verified ({scheme.last_verified_at})
+                </span>
               </>
             ) : (
               <>
                 <AlertTriangle className="w-3.5 h-3.5 text-amber-700" aria-hidden="true" />
-                <span className="text-amber-800 font-medium">Unverified</span>
+                <span className="text-amber-800 font-medium">Unverified / Demo</span>
               </>
             )}
           </span>
@@ -46,23 +49,36 @@ export default function SchemeCard({ scheme }: SchemeCardProps) {
         </p>
       </div>
 
-      <div className="pt-4 border-t border-[#142B3B]/10 flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <span className="block text-[11px] font-medium text-[#273642]/65">
-            Target Audience
-          </span>
-          <span className="block text-xs font-medium text-[#0C1B29] truncate">
-            {scheme.target_audience}
-          </span>
+      <div className="pt-4 border-t border-[#142B3B]/10 space-y-3">
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <span className="block text-[11px] font-medium text-[#273642]/65">
+              Target Beneficiaries
+            </span>
+            <span className="block text-xs font-medium text-[#0C1B29] truncate">
+              {scheme.target_audience}
+            </span>
+          </div>
+
+          <Link
+            to={`/schemes/${scheme.slug}`}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-[#0C1B29] bg-[#D9F0EB] hover:bg-[#168C83] hover:text-white transition-colors duration-150 whitespace-nowrap shrink-0"
+          >
+            View Details
+            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+          </Link>
         </div>
 
-        <Link
-          to={`/schemes/${scheme.slug}`}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-[#0C1B29] bg-[#D9F0EB] hover:bg-[#168C83] hover:text-white transition-colors duration-150 whitespace-nowrap shrink-0"
-        >
-          View Details
-          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-        </Link>
+        <div className="flex items-center justify-between gap-2 text-[11px] text-[#273642]/70 pt-2 border-t border-[#142B3B]/6">
+          <span className="truncate">{scheme.ministry_or_department}</span>
+          <SafeExternalLink
+            href={scheme.official_source_url}
+            className="inline-flex items-center gap-1 font-semibold text-[#12736B] hover:underline whitespace-nowrap shrink-0"
+          >
+            Official Source
+            <ExternalLink className="w-3 h-3" aria-hidden="true" />
+          </SafeExternalLink>
+        </div>
       </div>
     </article>
   );

@@ -20,12 +20,29 @@ async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
   return payload;
 }
 
-export async function fetchSchemes(filters?: {
+export interface SchemeFiltersInput {
   search?: string;
   category?: string;
   governmentLevel?: string;
   state?: string;
-}): Promise<SchemeRecord[]> {
+  targetAudience?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface PaginatedSchemesResponse {
+  schemes: SchemeRecord[];
+  count: number;
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasMore: boolean;
+}
+
+export async function fetchSchemesPaginated(
+  filters?: SchemeFiltersInput
+): Promise<PaginatedSchemesResponse> {
   const params = new URLSearchParams();
   if (filters?.search) params.set('search', filters.search);
   if (filters?.category && filters.category !== 'All') params.set('category', filters.category);
@@ -33,11 +50,20 @@ export async function fetchSchemes(filters?: {
     params.set('governmentLevel', filters.governmentLevel);
   }
   if (filters?.state && filters.state !== 'All') params.set('state', filters.state);
+  if (filters?.targetAudience && filters.targetAudience !== 'All') {
+    params.set('targetAudience', filters.targetAudience);
+  }
+  if (filters?.page) params.set('page', String(filters.page));
+  if (filters?.limit) params.set('limit', String(filters.limit));
 
   const query = params.toString();
-  const data = await requestJson<{ schemes: SchemeRecord[] }>(
+  return requestJson<PaginatedSchemesResponse>(
     `/api/schemes${query ? `?${query}` : ''}`
   );
+}
+
+export async function fetchSchemes(filters?: SchemeFiltersInput): Promise<SchemeRecord[]> {
+  const data = await fetchSchemesPaginated(filters);
   return data.schemes;
 }
 

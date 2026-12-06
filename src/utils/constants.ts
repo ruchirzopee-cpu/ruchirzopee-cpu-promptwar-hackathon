@@ -11,6 +11,17 @@ export const SCHEME_CATEGORIES: SchemeCategory[] = [
   'Social Welfare',
 ];
 
+export const TARGET_AUDIENCE_FILTERS: Array<{ value: string; label: string }> = [
+  { value: 'All', label: 'All Target Audiences' },
+  { value: 'Students', label: 'Students & Scholars' },
+  { value: 'Farmers', label: 'Farmers & Rural Households' },
+  { value: 'Women', label: 'Women & Mothers' },
+  { value: 'Entrepreneurs', label: 'Entrepreneurs & Street Vendors' },
+  { value: 'Job Seekers', label: 'Job Seekers & Youth' },
+  { value: 'Low-Income Households', label: 'Low-Income & EWS Families' },
+  { value: 'Senior Citizens', label: 'Senior Citizens & Workers' },
+];
+
 export const INDIAN_STATES_AND_UTS: string[] = [
   'Andhra Pradesh',
   'Arunachal Pradesh',

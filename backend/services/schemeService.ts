@@ -54,12 +54,14 @@ export async function listSchemes(filters: {
   category?: string;
   governmentLevel?: string;
   state?: string;
+  targetAudience?: string;
 }): Promise<SchemeRecord[]> {
   const all = await getAllSchemes();
   const q = (filters.search || '').trim().toLowerCase();
   const category = (filters.category || '').trim();
   const level = (filters.governmentLevel || '').trim();
   const state = (filters.state || '').trim();
+  const audience = (filters.targetAudience || '').trim().toLowerCase();
 
   return all.filter((scheme) => {
     if (category && category !== 'All' && scheme.category !== category) {
@@ -73,6 +75,31 @@ export async function listSchemes(filters: {
         scheme.state.toLowerCase() === state.toLowerCase() ||
         scheme.state === 'All India';
       if (!matchesState) {
+        return false;
+      }
+    }
+    if (audience && audience !== 'all') {
+      const audienceText = [
+        scheme.target_audience,
+        scheme.category,
+        ...(scheme.eligibility_rules.occupations || []),
+        ...(scheme.eligibility_rules.beneficiary_categories || []),
+      ]
+        .join(' ')
+        .toLowerCase();
+
+      const audienceKeywords: Record<string, string[]> = {
+        students: ['student', 'scholar', 'school', 'college'],
+        farmers: ['farmer', 'agricultural', 'kisan', 'rural'],
+        women: ['women', 'girl child', 'mother', 'pregnant', 'matru'],
+        entrepreneurs: ['entrepreneur', 'business', 'vendor', 'artisan', 'micro'],
+        'job seekers': ['job seeker', 'employment', 'graduates', 'career'],
+        'low-income households': ['low-income', 'ews', 'houseless', 'bpl', 'secc', 'vulnerable'],
+        'senior citizens': ['senior', 'pension', 'unorganized', '70+'],
+      };
+
+      const terms = audienceKeywords[audience] || [audience];
+      if (!terms.some((term) => audienceText.includes(term))) {
         return false;
       }
     }
