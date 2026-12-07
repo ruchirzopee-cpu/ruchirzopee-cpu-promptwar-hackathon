@@ -74,6 +74,18 @@ export function createCorsMiddleware() {
         // ignore malformed env URL
       }
     }
+    for (const vercelHost of [
+      process.env.VERCEL_URL,
+      process.env.VERCEL_BRANCH_URL,
+      process.env.VERCEL_PROJECT_PRODUCTION_URL,
+    ]) {
+      if (vercelHost && typeof vercelHost === 'string') {
+        const normalized = vercelHost.replace(/^https?:\/\//i, '').trim();
+        if (normalized) {
+          allowedDefaults.push(`https://${normalized}`);
+        }
+      }
+    }
     const allAllowed = new Set([...allowedDefaults, ...env.allowedOrigins]);
 
     if (

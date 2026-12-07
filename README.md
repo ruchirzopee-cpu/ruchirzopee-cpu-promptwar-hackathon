@@ -91,8 +91,8 @@ SchemeSaathi is a full-stack, AI-powered Indian government welfare scheme discov
 3. Add secret environment variables in Render (`GEMINI_API_KEY`, optional `OPENAI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `ALLOWED_ORIGINS` containing your Vercel frontend origin).
 4. Render verifies readiness via `/api/health`.
 
-### Option B: Vercel (Frontend) + Render (Backend)
-`vercel.json` is preconfigured for Vercel:
-1. Update `/api/(.*)` destination in `vercel.json` to your live Render service URL (`https://<your-render-service>.onrender.com/api/$1`).
-2. Deploy to Vercel (`npm run build`, output directory `dist`).
-3. Ensure your Vercel URL (`https://<your-app>.vercel.app`) is added to `ALLOWED_ORIGINS` on Render.
+### Option B: Vercel (Full-Stack Frontend + Serverless API)
+`vercel.json` and `api/index.ts` are preconfigured for unified Vercel deployment:
+1. Import this repository in Vercel (Root Directory `./`, Framework Preset `Vite`, Build Command `npm run build`, Output Directory `dist`).
+2. Add your server-side environment variables in Vercel Project Settings (`GEMINI_API_KEY`, and optionally `OPENAI_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`).
+3. Deploy — Vercel serves the Vite frontend from `dist/` and routes all `/api/*` requests to `api/index.ts`.

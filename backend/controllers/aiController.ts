@@ -19,6 +19,13 @@ import { getSchemeBySlug } from '../services/schemeService.ts';
 function formatAiError(err: unknown): { status: number; message: string } {
   const msg = err instanceof Error ? err.message : String(err);
   const name = err instanceof Error ? err.name : '';
+  if (msg.includes('not configured on the server')) {
+    return {
+      status: 503,
+      message:
+        'The AI service key is not configured on the server. Please add GEMINI_API_KEY in your deployment environment variables.',
+    };
+  }
   if (msg.includes('API_KEY_INVALID') || msg.includes('PERMISSION_DENIED')) {
     return {
       status: 502,
